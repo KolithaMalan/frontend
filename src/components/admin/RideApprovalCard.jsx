@@ -164,13 +164,13 @@ const RideApprovalCard = ({
       </div>
 
       {/* ── Card body ──────────────────────────────────────────────────────── */}
-      <div className="p-5">
+      <div className="p-4">
 
         {/* Header ─────────────────────────────────────────────────────────── */}
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-4 pr-36">
+        <div className="flex flex-wrap items-start justify-between gap-2 mb-3 pr-36">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <h3 className="text-lg font-semibold text-gray-900">
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="text-base font-semibold text-gray-900">
                 Ride #{ride.rideId}
               </h3>
               <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${v.typeTagBg}`}>
@@ -182,14 +182,14 @@ const RideApprovalCard = ({
 
           <div className="text-right">
             <div
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full
                 ${isLongDistance ? 'bg-amber-100' : 'bg-gray-100'}`}
             >
               <FiNavigation
                 className={`w-4 h-4 ${isLongDistance ? 'text-amber-600' : 'text-gray-600'}`}
               />
               <span
-                className={`text-lg font-bold
+                className={`text-base font-bold
                   ${isLongDistance ? 'text-amber-600' : 'text-gray-900'}`}
               >
                 {formatDistance(ride.calculatedDistance)}
@@ -203,9 +203,9 @@ const RideApprovalCard = ({
 
         {/* Long Distance Alert – Admin ─────────────────────────────────────── */}
         {isLongDistance && type === 'approval' && userRole === 'admin' && (
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 mb-3">
             <div className="flex items-start gap-3">
-              <FiAlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <FiAlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-amber-900">Long Distance Alert</p>
                 <p className="text-sm text-amber-700 mt-0.5">
@@ -220,9 +220,9 @@ const RideApprovalCard = ({
 
         {/* Long Distance Alert – PM ────────────────────────────────────────── */}
         {isLongDistance && type === 'approval' && userRole === 'project_manager' && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5 mb-3">
             <div className="flex items-start gap-3">
-              <FiAlertTriangle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <FiAlertTriangle className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-blue-900">PM Approval Required</p>
                 <p className="text-sm text-blue-700 mt-0.5">
@@ -235,14 +235,14 @@ const RideApprovalCard = ({
 
         {/* Requester Info ─────────────────────────────────────────────────── */}
         <div
-          className={`flex items-center gap-3 p-3 rounded-lg mb-4
+          className={`flex items-center gap-2.5 p-2.5 rounded-lg mb-3
             ${resolvedVariant === 'teal'
               ? 'bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-100'
               : 'bg-gradient-to-r from-blue-50 to-indigo-50'
             }`}
         >
           <div
-            className={`w-10 h-10 rounded-full flex items-center justify-center
+            className={`w-8 h-8 rounded-full flex items-center justify-center
               ${resolvedVariant === 'teal' ? 'bg-teal-500' : 'bg-blue-500'}`}
           >
             <span className="text-white font-semibold text-sm">
@@ -250,8 +250,8 @@ const RideApprovalCard = ({
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-gray-900">{ride.requester?.name}</p>
-            <p className="text-sm text-gray-600 truncate">{ride.requester?.email}</p>
+            <p className="text-sm font-medium text-gray-900">{ride.requester?.name}</p>
+            <p className="text-xs text-gray-600 truncate">{ride.requester?.email}</p>
           </div>
           <FiUser className={`w-4 h-4 flex-shrink-0 ${v.accentIcon}`} />
         </div>
@@ -259,17 +259,17 @@ const RideApprovalCard = ({
         {/* Required Vehicle Type ──────────────────────────────────────────── */}
         {ride.requiredVehicleType && (
           <div
-            className={`flex items-center gap-3 p-3 rounded-lg mb-4
+            className={`flex items-center gap-2.5 p-2.5 rounded-lg mb-3
               ${resolvedVariant === 'teal'
                 ? 'bg-gradient-to-r from-teal-50 to-cyan-50 border border-teal-100'
                 : 'bg-gradient-to-r from-purple-50 to-pink-50'
               }`}
           >
             <div
-              className={`w-10 h-10 rounded-lg flex items-center justify-center
+              className={`w-8 h-8 rounded-lg flex items-center justify-center
                 ${resolvedVariant === 'teal' ? 'bg-teal-500' : 'bg-purple-500'}`}
             >
-              <FiTruck className="w-5 h-5 text-white" />
+              <FiTruck className="w-4 h-4 text-white" />
             </div>
             <div className="flex-1">
               <p className={`text-xs font-semibold uppercase ${v.accentText}`}>
@@ -283,11 +283,11 @@ const RideApprovalCard = ({
         )}
 
         {/* Locations ──────────────────────────────────────────────────────── */}
-        <div className="space-y-3 mb-4">
+        <div className="space-y-2 mb-3">
           {/* Pickup */}
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-              <FiMapPin className="w-5 h-5 text-green-600" />
+          <div className="flex items-start gap-2.5">
+            <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+              <FiMapPin className="w-4 h-4 text-green-600" />
             </div>
             <div className={`flex-1 min-w-0 p-2 rounded-lg ${v.locationBg}`}>
               <p className="text-xs font-semibold text-green-600 uppercase mb-1">
@@ -300,12 +300,12 @@ const RideApprovalCard = ({
           </div>
 
           {/* Dashed connector */}
-          <div className="ml-5 border-l-2 border-dashed border-gray-300 h-4" />
+          <div className="ml-4 border-l-2 border-dashed border-gray-300 h-2" />
 
           {/* Destination */}
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
-              <FiNavigation className="w-5 h-5 text-red-600" />
+          <div className="flex items-start gap-2.5">
+            <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+              <FiNavigation className="w-4 h-4 text-red-600" />
             </div>
             <div className={`flex-1 min-w-0 p-2 rounded-lg ${v.locationBg}`}>
               <p className="text-xs font-semibold text-red-600 uppercase mb-1">
@@ -320,7 +320,7 @@ const RideApprovalCard = ({
 
         {/* Schedule ───────────────────────────────────────────────────────── */}
         <div
-          className={`flex flex-wrap items-center gap-4 py-3 px-3 rounded-lg mb-4
+          className={`flex flex-wrap items-center gap-3 py-2 px-2.5 rounded-lg mb-3
             ${resolvedVariant === 'teal'
               ? 'bg-teal-50 border border-teal-100'
               : 'bg-gray-50'
@@ -350,9 +350,9 @@ const RideApprovalCard = ({
 
         {/* Driver Info (if assigned) ──────────────────────────────────────── */}
         {ride.assignedDriver && (
-          <div className="mb-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center">
+          <div className="mb-3 p-2.5 bg-purple-50 border border-purple-200 rounded-lg">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
                 <span className="text-white font-semibold text-sm">
                   {ride.assignedDriver.name?.charAt(0)?.toUpperCase()}
                 </span>
@@ -480,7 +480,7 @@ const RideApprovalCard = ({
         </AnimatePresence>
 
         {/* ── Action Buttons ────────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-gray-100">
+        <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-gray-100">
 
           {/* Approve / Reject — approval cards only */}
           {type === 'approval' && !showNoteInput && !showRejectInput && (
