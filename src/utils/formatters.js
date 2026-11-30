@@ -34,9 +34,13 @@ export const formatTime = (time) => {
 /** "10:00 AM – 12:00 PM" from a ride (falls back to start time only for old rides) */
 export const formatTimeRange = (rideOrStart, end) => {
   const start = typeof rideOrStart === 'object' && rideOrStart !== null ? rideOrStart.scheduledTime : rideOrStart;
-  const finish = typeof rideOrStart === 'object' && rideOrStart !== null ? rideOrStart.scheduledEndTime : end;
+  const isRide = typeof rideOrStart === 'object' && rideOrStart !== null;
+  const finish = isRide ? rideOrStart.scheduledEndTime : end;
   if (!start) return '-';
-  return finish ? `${formatTime(start)} – ${formatTime(finish)}` : formatTime(start);
+  if (finish) return `${formatTime(start)} – ${formatTime(finish)}`;
+  // Older rides only have the end as a timestamp
+  if (isRide && rideOrStart.scheduledEnd) return `${formatTime(start)} – ${formatClock(rideOrStart.scheduledEnd)}`;
+  return formatTime(start);
 };
 
 /** Instant -> "10:00 AM" in Sri Lanka time (matches how rides are entered) */

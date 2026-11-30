@@ -27,23 +27,36 @@ const Modal = ({
 }) => {
   const titleId = useId();
   const panelRef = useRef(null);
+  // Latest onClose without re-running the effect below. Parents often pass a new
+  // function on every render (e.g. while typing), and re-running the effect used
+  // to pull focus out of the text field after each keystroke.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') onCloseRef.current?.();
     };
     document.addEventListener('keydown', onKey);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    // Move focus into the dialog for keyboard and screen-reader users
-    const t = setTimeout(() => panelRef.current?.focus(), 50);
+    // Move focus into the dialog once, when it opens: a field marked
+    // data-autofocus if there is one, otherwise the dialog itself
+    const t = setTimeout(() => {
+      const panel = panelRef.current;
+      if (!panel || panel.contains(document.activeElement)) return;
+      const field = panel.querySelector('[data-autofocus]');
+      (field || panel).focus();
+    }, 50);
     return () => {
       clearTimeout(t);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   return (
     <AnimatePresence>

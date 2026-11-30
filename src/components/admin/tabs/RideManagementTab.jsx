@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FiRefreshCw, FiCheck, FiX, FiTruck, FiUser, FiMap, FiCheckCircle, FiArrowRight, FiAlertTriangle, FiInbox,
+  FiRefreshCw, FiCheck, FiX, FiTruck, FiUser, FiMap, FiCheckCircle, FiAlertTriangle, FiInbox,
 } from 'react-icons/fi';
 import { ridesAPI } from '../../../services/api';
 import { SkeletonList } from '../../common/Loader';
@@ -59,18 +59,26 @@ const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplet
           <p className="mt-1 text-sm text-gray-900 tabular">
             {formatDate(ride.scheduledDate, 'EEE d MMM')} · {formatTimeRange(ride)}
           </p>
-          <p className="text-xs text-muted truncate">{ride.requester?.name || 'Unknown requester'}</p>
+          {/* Requester, highlighted in yellow */}
+          <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded px-1.5 py-0.5 bg-yellow-100 text-yellow-900 text-xs font-semibold" title="Requested by">
+            <FiUser className="w-3 h-3 flex-shrink-0" />
+            <span className="truncate">{ride.requester?.name || 'Unknown requester'}</span>
+          </p>
         </div>
 
         {/* Where */}
         <div className="flex-1 min-w-0 text-sm">
-          <p className="flex items-center gap-2 min-w-0 text-gray-700">
-            <span className="truncate" title={ride.pickupLocation?.address}>{formatAddress(ride.pickupLocation?.address, 70)}</span>
-          </p>
-          <p className="flex items-center gap-2 min-w-0 text-gray-700">
-            <FiArrowRight className="w-3.5 h-3.5 text-subtle flex-shrink-0" />
-            <span className="truncate" title={ride.destinationLocation?.address}>{formatAddress(ride.destinationLocation?.address, 70)}</span>
-          </p>
+          {/* Route, highlighted in light blue */}
+          <div className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 space-y-0.5">
+            <p className="flex items-start gap-2 min-w-0">
+              <span className="w-9 flex-shrink-0 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wide text-sky-700">From</span>
+              <span className="line-clamp-2 break-words font-medium text-gray-900" title={ride.pickupLocation?.address}>{formatAddress(ride.pickupLocation?.address, 120)}</span>
+            </p>
+            <p className="flex items-start gap-2 min-w-0">
+              <span className="w-9 flex-shrink-0 pt-0.5 text-[0.7rem] font-bold uppercase tracking-wide text-sky-700">To</span>
+              <span className="line-clamp-2 break-words font-medium text-gray-900" title={ride.destinationLocation?.address}>{formatAddress(ride.destinationLocation?.address, 120)}</span>
+            </p>
+          </div>
           <p className="mt-1 text-xs text-muted">
             {formatDistance(ride.calculatedDistance)} · {RIDE_TYPE_LABELS[ride.rideType] || ride.rideType}
             {isLong && stage === 'approve' && (
@@ -80,7 +88,7 @@ const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplet
         </div>
 
         {/* Vehicle + driver (once assigned) */}
-        <div className="lg:w-48 flex-shrink-0 text-sm">
+        <div className="lg:w-40 flex-shrink-0 text-sm">
           {stage === 'assigned' ? (
             <>
               <p className="flex items-center gap-2 text-gray-900 min-w-0"><FiTruck className="w-3.5 h-3.5 text-subtle flex-shrink-0" /><span className="truncate">{ride.assignedVehicle?.vehicleNumber || '—'}</span></p>
@@ -92,7 +100,7 @@ const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplet
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2 lg:justify-end lg:w-[19rem] flex-shrink-0">
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end lg:w-[17rem] flex-shrink-0">
           <button type="button" onClick={() => onViewMap(ride)} className="btn btn-ghost btn-sm btn-icon" aria-label={`View route for ride ${ride.rideId}`} title="View route">
             <FiMap className="w-4 h-4" />
           </button>
@@ -279,8 +287,8 @@ const RideManagementTab = () => {
         <div className="hidden lg:flex items-center gap-6 px-5 py-2.5 bg-surface-muted border-b border-default text-xs font-semibold uppercase tracking-wide text-subtle">
           <span className="w-60 flex-shrink-0">Request</span>
           <span className="flex-1">Route</span>
-          <span className="w-48 flex-shrink-0">Vehicle & driver</span>
-          <span className="w-[19rem] flex-shrink-0 text-right">Action</span>
+          <span className="w-40 flex-shrink-0">Vehicle & driver</span>
+          <span className="w-[17rem] flex-shrink-0 text-right">Action</span>
         </div>
 
         {visible.length ? (
@@ -323,7 +331,7 @@ const RideManagementTab = () => {
               <label htmlFor="approve-note" className="label">
                 Note {approveRide.calculatedDistance > PM_APPROVAL_THRESHOLD_KM ? <span className="text-red-500">*</span> : <span className="font-normal text-muted">(optional)</span>}
               </label>
-              <textarea id="approve-note" rows={3} className="textarea" value={approveNote} onChange={(e) => { setApproveNote(e.target.value); setDialogError(''); }} placeholder="e.g. Approved for client meeting" />
+              <textarea id="approve-note" data-autofocus rows={3} className="textarea" value={approveNote} onChange={(e) => { setApproveNote(e.target.value); setDialogError(''); }} placeholder="e.g. Approved for client meeting" />
               {dialogError && <p className="field-error">{dialogError}</p>}
             </div>
             <p className="text-xs text-muted">After approving, use “Assign vehicle & driver” on the same row.</p>
@@ -341,7 +349,7 @@ const RideManagementTab = () => {
           <div className="p-5 space-y-4">
             <div>
               <label htmlFor="reject-reason" className="label">Reason <span className="text-red-500">*</span></label>
-              <textarea id="reject-reason" rows={3} className="textarea" value={rejectReason} onChange={(e) => { setRejectReason(e.target.value); setDialogError(''); }} placeholder="The requester will see this" />
+              <textarea id="reject-reason" data-autofocus rows={3} className="textarea" value={rejectReason} onChange={(e) => { setRejectReason(e.target.value); setDialogError(''); }} placeholder="The requester will see this" />
               {dialogError && <p className="field-error">{dialogError}</p>}
             </div>
             <div className="flex justify-end gap-2">
