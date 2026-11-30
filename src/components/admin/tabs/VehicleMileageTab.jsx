@@ -92,42 +92,42 @@ const VehicleMileageTab = () => {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white shadow-lg"
+          className="stat-card"
         >
-          <FiTruck className="w-8 h-8 mb-3 opacity-80" />
-          <p className="text-3xl font-bold">{summary?.totalVehicles || 0}</p>
-          <p className="text-blue-100">Total Vehicles</p>
+          <FiTruck className="w-5 h-5 mb-3 text-accent" />
+          <p className="text-2xl font-bold text-gray-900 tabular">{summary?.totalVehicles || 0}</p>
+          <p className="text-sm text-muted">Total Vehicles</p>
         </motion.div>
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-5 text-white shadow-lg"
+          className="stat-card"
         >
-          <FiActivity className="w-8 h-8 mb-3 opacity-80" />
-          <p className="text-3xl font-bold">{summary?.activeVehicles || 0}</p>
-          <p className="text-green-100">Active Vehicles</p>
+          <FiActivity className="w-5 h-5 mb-3 text-accent" />
+          <p className="text-2xl font-bold text-gray-900 tabular">{summary?.activeVehicles || 0}</p>
+          <p className="text-sm text-muted">Active Vehicles</p>
         </motion.div>
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-5 text-white shadow-lg"
+          className="stat-card"
         >
-          <p className="text-3xl font-bold">{formatDistance(summary?.monthlyMileage || 0)}</p>
-          <p className="text-purple-100">Monthly Mileage</p>
+          <p className="text-2xl font-bold text-gray-900 tabular">{formatDistance(summary?.monthlyMileage || 0)}</p>
+          <p className="text-sm text-muted">Monthly Mileage</p>
         </motion.div>
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl p-5 text-white shadow-lg"
+          className="stat-card"
         >
-          <p className="text-3xl font-bold">{formatDistance(summary?.totalMileage || 0)}</p>
-          <p className="text-amber-100">Total Mileage</p>
+          <p className="text-2xl font-bold text-gray-900 tabular">{formatDistance(summary?.totalMileage || 0)}</p>
+          <p className="text-sm text-muted">Total Mileage</p>
         </motion.div>
       </div>
 

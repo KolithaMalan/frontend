@@ -1,540 +1,641 @@
-/* ===========================================
-   Tailwind CSS v4 - Main Stylesheet
-   =========================================== */
+/* =====================================================================
+   RideManager design system
+   - Neutral grey surfaces with one corporate blue accent
+   - Flat colours, small radii, light borders (no gradients or glows)
+   - Light + dark themes driven by CSS variables on <html class="dark">
+   - Existing Tailwind utilities (text-gray-900, bg-white, bg-green-50 ...)
+     are re-pointed to theme tokens, so every screen follows the theme.
+   ===================================================================== */
 
-/* Import Tailwind CSS v4 */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
-
-/* Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap');
-
-/* Third-party CSS imports */
 @import 'leaflet/dist/leaflet.css';
 @import 'react-datepicker/dist/react-datepicker.css';
 
-/* ===========================================
-   Theme Configuration (Tailwind v4)
-   =========================================== */
+/* `dark:` utilities follow the .dark class (set by ThemeContext), not the OS directly */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------
+   Theme tokens (light defaults)
+   --------------------------------------------------------------------- */
 @theme {
-  /* Font families */
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-heading: 'Poppins', system-ui, sans-serif;
-  
-  /* Primary colors (Green theme) */
-  --color-primary-50: oklch(0.97 0.02 150);
-  --color-primary-100: oklch(0.94 0.05 150);
-  --color-primary-200: oklch(0.88 0.10 150);
-  --color-primary-300: oklch(0.80 0.15 150);
-  --color-primary-400: oklch(0.70 0.18 150);
-  --color-primary-500: oklch(0.60 0.20 150);
-  --color-primary-600: oklch(0.52 0.18 150);
-  --color-primary-700: oklch(0.45 0.15 150);
-  --color-primary-800: oklch(0.38 0.12 150);
-  --color-primary-900: oklch(0.30 0.10 150);
-  
-  /* Secondary colors (Purple theme) */
-  --color-secondary-50: oklch(0.97 0.02 300);
-  --color-secondary-100: oklch(0.94 0.05 300);
-  --color-secondary-200: oklch(0.88 0.10 300);
-  --color-secondary-300: oklch(0.80 0.15 300);
-  --color-secondary-400: oklch(0.70 0.18 300);
-  --color-secondary-500: oklch(0.60 0.20 300);
-  --color-secondary-600: oklch(0.52 0.18 300);
-  --color-secondary-700: oklch(0.45 0.15 300);
-  --color-secondary-800: oklch(0.38 0.12 300);
-  --color-secondary-900: oklch(0.30 0.10 300);
-  
-  /* Custom shadow */
-  --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-display: var(--font-sans);
+
+  /* Neutrals: plain grey, no tint */
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1f2937;
+  --color-gray-900: #111827;
+  --color-gray-950: #030712;
+
+  /* Accent: corporate blue */
+  --color-primary-50: #eef4fc;
+  --color-primary-100: #d9e6f8;
+  --color-primary-200: #b6cff1;
+  --color-primary-300: #86b0e6;
+  --color-primary-400: #4f88d8;
+  --color-primary-500: #2f6fd6;
+  --color-primary-600: #1d5fbf;
+  --color-primary-700: #1a4f9c;
+  --color-primary-800: #1a427f;
+  --color-primary-900: #1a3866;
+  --color-primary-950: #122340;
+
+  /* Dark grey (sidebar, home sections). Names kept for existing classes. */
+  --color-navy-700: #374151;
+  --color-navy-800: #1f2937;
+  --color-navy-900: #1f2937;
+  --color-navy-950: #111827;
+
+  --color-secondary-50: #f3f4f6;
+  --color-secondary-100: #e5e7eb;
+  --color-secondary-500: #4b5563;
+  --color-secondary-600: #374151;
+  --color-secondary-700: #1f2937;
+
+  /* Smaller corners overall: rounded-lg/xl/2xl in markup stay modest */
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.75rem;
+  --radius-card: 8px;
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.05);
+  --shadow-soft: 0 2px 6px rgb(17 24 39 / 0.08);
+  --shadow-pop: 0 8px 24px rgb(17 24 39 / 0.16);
 }
 
-/* ===========================================
-   Base Styles
-   =========================================== */
+:root {
+  color-scheme: light;
+  --app-bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-muted: #f9fafb;
+  --surface-raised: #ffffff;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --text-subtle: #6b7280;
+  --accent: #1d5fbf;
+  --accent-hover: #1a4f9c;
+  --accent-soft: #eef4fc;
+  --accent-text: #1a4f9c;
+  --focus-ring: rgb(29 95 191 / 0.3);
+  --overlay: rgb(17 24 39 / 0.5);
+
+  /* status tokens: [bg, text, dot] */
+  --st-pending-bg: #fef3c7;   --st-pending-fg: #92400e;   --st-pending-dot: #d97706;
+  --st-approved-bg: #dbeafe;  --st-approved-fg: #1e40af;  --st-approved-dot: #2563eb;
+  --st-assigned-bg: #e0e7ff;  --st-assigned-fg: #3730a3;  --st-assigned-dot: #4f46e5;
+  --st-progress-bg: #cffafe;  --st-progress-fg: #155e75;  --st-progress-dot: #0891b2;
+  --st-completed-bg: #dcfce7; --st-completed-fg: #166534; --st-completed-dot: #16a34a;
+  --st-rejected-bg: #fee2e2;  --st-rejected-fg: #991b1b;  --st-rejected-dot: #dc2626;
+  --st-neutral-bg: #f3f4f6;   --st-neutral-fg: #4b5563;   --st-neutral-dot: #9ca3af;
+}
+
+/* ---------------------------------------------------------------------
+   Dark theme
+   --------------------------------------------------------------------- */
+html.dark {
+  color-scheme: dark;
+  --app-bg: #111315;
+  --surface: #1a1d21;
+  --surface-muted: #16181b;
+  --surface-raised: #22262b;
+  --border: #2b3036;
+  --border-strong: #3a4047;
+  --text: #e8eaed;
+  --text-muted: #a9b0b8;
+  --text-subtle: #858d96;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgb(59 130 246 / 0.15);
+  --accent-text: #8ab8fb;
+  --focus-ring: rgb(96 165 250 / 0.4);
+  --overlay: rgb(0 0 0 / 0.65);
+
+  --st-pending-bg: rgb(217 119 6 / 0.18);   --st-pending-fg: #fcd34d;
+  --st-approved-bg: rgb(37 99 235 / 0.2);   --st-approved-fg: #93c5fd;
+  --st-assigned-bg: rgb(79 70 229 / 0.22);  --st-assigned-fg: #c7d2fe;
+  --st-progress-bg: rgb(8 145 178 / 0.2);   --st-progress-fg: #67e8f9;
+  --st-completed-bg: rgb(22 163 74 / 0.18); --st-completed-fg: #86efac;
+  --st-rejected-bg: rgb(220 38 38 / 0.18);  --st-rejected-fg: #fca5a5;
+  --st-neutral-bg: rgb(156 163 175 / 0.14); --st-neutral-fg: #c4c9cf;
+
+  /* Surfaces: bg-white becomes the card surface; the gray scale inverts */
+  --color-white: #1a1d21;
+  --color-gray-50: #16181b;
+  --color-gray-100: #22262b;
+  --color-gray-200: #2b3036;
+  --color-gray-300: #3a4047;
+  --color-gray-400: #6b737c;
+  --color-gray-500: #858d96;
+  --color-gray-600: #a9b0b8;
+  --color-gray-700: #c4c9cf;
+  --color-gray-800: #dde0e4;
+  --color-gray-900: #e8eaed;
+  --color-gray-950: #f5f6f7;
+
+  /* Colour tints (50-300) become dark washes; text shades (600-900) lighten.
+     Solid 400/500 shades are unchanged so buttons keep their colour. */
+  --color-red-50: color-mix(in oklab, #ef4444 12%, #1a1d21);
+  --color-red-100: color-mix(in oklab, #ef4444 17%, #1a1d21);
+  --color-red-200: color-mix(in oklab, #ef4444 26%, #1a1d21);
+  --color-red-300: color-mix(in oklab, #ef4444 40%, #1a1d21);
+  --color-red-600: color-mix(in oklab, #ef4444 72%, #ffffff);
+  --color-red-700: color-mix(in oklab, #ef4444 58%, #ffffff);
+  --color-red-800: color-mix(in oklab, #ef4444 44%, #ffffff);
+  --color-red-900: color-mix(in oklab, #ef4444 32%, #ffffff);
+  --color-orange-50: color-mix(in oklab, #f97316 12%, #1a1d21);
+  --color-orange-100: color-mix(in oklab, #f97316 17%, #1a1d21);
+  --color-orange-200: color-mix(in oklab, #f97316 26%, #1a1d21);
+  --color-orange-300: color-mix(in oklab, #f97316 40%, #1a1d21);
+  --color-orange-600: color-mix(in oklab, #f97316 72%, #ffffff);
+  --color-orange-700: color-mix(in oklab, #f97316 58%, #ffffff);
+  --color-orange-800: color-mix(in oklab, #f97316 44%, #ffffff);
+  --color-orange-900: color-mix(in oklab, #f97316 32%, #ffffff);
+  --color-amber-50: color-mix(in oklab, #f59e0b 12%, #1a1d21);
+  --color-amber-100: color-mix(in oklab, #f59e0b 17%, #1a1d21);
+  --color-amber-200: color-mix(in oklab, #f59e0b 26%, #1a1d21);
+  --color-amber-300: color-mix(in oklab, #f59e0b 40%, #1a1d21);
+  --color-amber-600: color-mix(in oklab, #f59e0b 72%, #ffffff);
+  --color-amber-700: color-mix(in oklab, #f59e0b 58%, #ffffff);
+  --color-amber-800: color-mix(in oklab, #f59e0b 44%, #ffffff);
+  --color-amber-900: color-mix(in oklab, #f59e0b 32%, #ffffff);
+  --color-yellow-50: color-mix(in oklab, #eab308 12%, #1a1d21);
+  --color-yellow-100: color-mix(in oklab, #eab308 17%, #1a1d21);
+  --color-yellow-200: color-mix(in oklab, #eab308 26%, #1a1d21);
+  --color-yellow-300: color-mix(in oklab, #eab308 40%, #1a1d21);
+  --color-yellow-600: color-mix(in oklab, #eab308 72%, #ffffff);
+  --color-yellow-700: color-mix(in oklab, #eab308 58%, #ffffff);
+  --color-yellow-800: color-mix(in oklab, #eab308 44%, #ffffff);
+  --color-yellow-900: color-mix(in oklab, #eab308 32%, #ffffff);
+  --color-lime-50: color-mix(in oklab, #84cc16 12%, #1a1d21);
+  --color-lime-100: color-mix(in oklab, #84cc16 17%, #1a1d21);
+  --color-lime-200: color-mix(in oklab, #84cc16 26%, #1a1d21);
+  --color-lime-300: color-mix(in oklab, #84cc16 40%, #1a1d21);
+  --color-lime-600: color-mix(in oklab, #84cc16 72%, #ffffff);
+  --color-lime-700: color-mix(in oklab, #84cc16 58%, #ffffff);
+  --color-lime-800: color-mix(in oklab, #84cc16 44%, #ffffff);
+  --color-lime-900: color-mix(in oklab, #84cc16 32%, #ffffff);
+  --color-green-50: color-mix(in oklab, #22c55e 12%, #1a1d21);
+  --color-green-100: color-mix(in oklab, #22c55e 17%, #1a1d21);
+  --color-green-200: color-mix(in oklab, #22c55e 26%, #1a1d21);
+  --color-green-300: color-mix(in oklab, #22c55e 40%, #1a1d21);
+  --color-green-600: color-mix(in oklab, #22c55e 72%, #ffffff);
+  --color-green-700: color-mix(in oklab, #22c55e 58%, #ffffff);
+  --color-green-800: color-mix(in oklab, #22c55e 44%, #ffffff);
+  --color-green-900: color-mix(in oklab, #22c55e 32%, #ffffff);
+  --color-emerald-50: color-mix(in oklab, #10b981 12%, #1a1d21);
+  --color-emerald-100: color-mix(in oklab, #10b981 17%, #1a1d21);
+  --color-emerald-200: color-mix(in oklab, #10b981 26%, #1a1d21);
+  --color-emerald-300: color-mix(in oklab, #10b981 40%, #1a1d21);
+  --color-emerald-600: color-mix(in oklab, #10b981 72%, #ffffff);
+  --color-emerald-700: color-mix(in oklab, #10b981 58%, #ffffff);
+  --color-emerald-800: color-mix(in oklab, #10b981 44%, #ffffff);
+  --color-emerald-900: color-mix(in oklab, #10b981 32%, #ffffff);
+  --color-teal-50: color-mix(in oklab, #14b8a6 12%, #1a1d21);
+  --color-teal-100: color-mix(in oklab, #14b8a6 17%, #1a1d21);
+  --color-teal-200: color-mix(in oklab, #14b8a6 26%, #1a1d21);
+  --color-teal-300: color-mix(in oklab, #14b8a6 40%, #1a1d21);
+  --color-teal-600: color-mix(in oklab, #14b8a6 72%, #ffffff);
+  --color-teal-700: color-mix(in oklab, #14b8a6 58%, #ffffff);
+  --color-teal-800: color-mix(in oklab, #14b8a6 44%, #ffffff);
+  --color-teal-900: color-mix(in oklab, #14b8a6 32%, #ffffff);
+  --color-cyan-50: color-mix(in oklab, #06b6d4 12%, #1a1d21);
+  --color-cyan-100: color-mix(in oklab, #06b6d4 17%, #1a1d21);
+  --color-cyan-200: color-mix(in oklab, #06b6d4 26%, #1a1d21);
+  --color-cyan-300: color-mix(in oklab, #06b6d4 40%, #1a1d21);
+  --color-cyan-600: color-mix(in oklab, #06b6d4 72%, #ffffff);
+  --color-cyan-700: color-mix(in oklab, #06b6d4 58%, #ffffff);
+  --color-cyan-800: color-mix(in oklab, #06b6d4 44%, #ffffff);
+  --color-cyan-900: color-mix(in oklab, #06b6d4 32%, #ffffff);
+  --color-sky-50: color-mix(in oklab, #0ea5e9 12%, #1a1d21);
+  --color-sky-100: color-mix(in oklab, #0ea5e9 17%, #1a1d21);
+  --color-sky-200: color-mix(in oklab, #0ea5e9 26%, #1a1d21);
+  --color-sky-300: color-mix(in oklab, #0ea5e9 40%, #1a1d21);
+  --color-sky-600: color-mix(in oklab, #0ea5e9 72%, #ffffff);
+  --color-sky-700: color-mix(in oklab, #0ea5e9 58%, #ffffff);
+  --color-sky-800: color-mix(in oklab, #0ea5e9 44%, #ffffff);
+  --color-sky-900: color-mix(in oklab, #0ea5e9 32%, #ffffff);
+  --color-blue-50: color-mix(in oklab, #3b82f6 12%, #1a1d21);
+  --color-blue-100: color-mix(in oklab, #3b82f6 17%, #1a1d21);
+  --color-blue-200: color-mix(in oklab, #3b82f6 26%, #1a1d21);
+  --color-blue-300: color-mix(in oklab, #3b82f6 40%, #1a1d21);
+  --color-blue-600: color-mix(in oklab, #3b82f6 72%, #ffffff);
+  --color-blue-700: color-mix(in oklab, #3b82f6 58%, #ffffff);
+  --color-blue-800: color-mix(in oklab, #3b82f6 44%, #ffffff);
+  --color-blue-900: color-mix(in oklab, #3b82f6 32%, #ffffff);
+  --color-indigo-50: color-mix(in oklab, #6366f1 12%, #1a1d21);
+  --color-indigo-100: color-mix(in oklab, #6366f1 17%, #1a1d21);
+  --color-indigo-200: color-mix(in oklab, #6366f1 26%, #1a1d21);
+  --color-indigo-300: color-mix(in oklab, #6366f1 40%, #1a1d21);
+  --color-indigo-600: color-mix(in oklab, #6366f1 72%, #ffffff);
+  --color-indigo-700: color-mix(in oklab, #6366f1 58%, #ffffff);
+  --color-indigo-800: color-mix(in oklab, #6366f1 44%, #ffffff);
+  --color-indigo-900: color-mix(in oklab, #6366f1 32%, #ffffff);
+  --color-violet-50: color-mix(in oklab, #8b5cf6 12%, #1a1d21);
+  --color-violet-100: color-mix(in oklab, #8b5cf6 17%, #1a1d21);
+  --color-violet-200: color-mix(in oklab, #8b5cf6 26%, #1a1d21);
+  --color-violet-300: color-mix(in oklab, #8b5cf6 40%, #1a1d21);
+  --color-violet-600: color-mix(in oklab, #8b5cf6 72%, #ffffff);
+  --color-violet-700: color-mix(in oklab, #8b5cf6 58%, #ffffff);
+  --color-violet-800: color-mix(in oklab, #8b5cf6 44%, #ffffff);
+  --color-violet-900: color-mix(in oklab, #8b5cf6 32%, #ffffff);
+  --color-purple-50: color-mix(in oklab, #a855f7 12%, #1a1d21);
+  --color-purple-100: color-mix(in oklab, #a855f7 17%, #1a1d21);
+  --color-purple-200: color-mix(in oklab, #a855f7 26%, #1a1d21);
+  --color-purple-300: color-mix(in oklab, #a855f7 40%, #1a1d21);
+  --color-purple-600: color-mix(in oklab, #a855f7 72%, #ffffff);
+  --color-purple-700: color-mix(in oklab, #a855f7 58%, #ffffff);
+  --color-purple-800: color-mix(in oklab, #a855f7 44%, #ffffff);
+  --color-purple-900: color-mix(in oklab, #a855f7 32%, #ffffff);
+  --color-pink-50: color-mix(in oklab, #ec4899 12%, #1a1d21);
+  --color-pink-100: color-mix(in oklab, #ec4899 17%, #1a1d21);
+  --color-pink-200: color-mix(in oklab, #ec4899 26%, #1a1d21);
+  --color-pink-300: color-mix(in oklab, #ec4899 40%, #1a1d21);
+  --color-pink-600: color-mix(in oklab, #ec4899 72%, #ffffff);
+  --color-pink-700: color-mix(in oklab, #ec4899 58%, #ffffff);
+  --color-pink-800: color-mix(in oklab, #ec4899 44%, #ffffff);
+  --color-pink-900: color-mix(in oklab, #ec4899 32%, #ffffff);
+  --color-rose-50: color-mix(in oklab, #f43f5e 12%, #1a1d21);
+  --color-rose-100: color-mix(in oklab, #f43f5e 17%, #1a1d21);
+  --color-rose-200: color-mix(in oklab, #f43f5e 26%, #1a1d21);
+  --color-rose-300: color-mix(in oklab, #f43f5e 40%, #1a1d21);
+  --color-rose-600: color-mix(in oklab, #f43f5e 72%, #ffffff);
+  --color-rose-700: color-mix(in oklab, #f43f5e 58%, #ffffff);
+  --color-rose-800: color-mix(in oklab, #f43f5e 44%, #ffffff);
+  --color-rose-900: color-mix(in oklab, #f43f5e 32%, #ffffff);
+  --color-primary-50: color-mix(in oklab, #2f6fd6 12%, #1a1d21);
+  --color-primary-100: color-mix(in oklab, #2f6fd6 17%, #1a1d21);
+  --color-primary-200: color-mix(in oklab, #2f6fd6 26%, #1a1d21);
+  --color-primary-300: color-mix(in oklab, #2f6fd6 40%, #1a1d21);
+  --color-primary-600: color-mix(in oklab, #2f6fd6 72%, #ffffff);
+  --color-primary-700: color-mix(in oklab, #2f6fd6 58%, #ffffff);
+  --color-primary-800: color-mix(in oklab, #2f6fd6 44%, #ffffff);
+  --color-primary-900: color-mix(in oklab, #2f6fd6 32%, #ffffff);
+}
+
+/* White text must stay white on coloured backgrounds even though
+   --color-white is the dark surface in dark mode. */
+html.dark .text-white,
+html.dark .hover\:text-white:hover,
+html.dark .group:hover .group-hover\:text-white { color: #ffffff; }
+html.dark .border-white { border-color: rgb(255 255 255 / 0.12); }
+html.dark .bg-white\/20 { background-color: rgb(255 255 255 / 0.12); }
+html.dark .bg-white\/10 { background-color: rgb(255 255 255 / 0.08); }
+html.dark .shadow-sm, html.dark .shadow, html.dark .shadow-md { --tw-shadow-color: rgb(0 0 0 / 0.4); }
+
+/* ---------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------- */
 @layer base {
-  * {
-    box-sizing: border-box;
-  }
-  
-  html {
-    scroll-behavior: smooth;
-  }
-  
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
   body {
     font-family: var(--font-sans);
-    color: #1f2937;
-    background-color: #f9fafb;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text);
+    background-color: var(--app-bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  ::selection { background: var(--accent-soft); color: var(--accent-text); }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  input, select, textarea { color: var(--text); }
+
+  /* Keep native pickers readable in both themes */
+  input[type='date'], input[type='time'] { color-scheme: inherit; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
 
-/* ===========================================
-   Component Styles
-   =========================================== */
+/* ---------------------------------------------------------------------
+   Components
+   --------------------------------------------------------------------- */
 @layer components {
-  /* Buttons - Base */
+  /* Buttons */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
     padding: 0.5rem 1rem;
-    font-weight: 500;
-    border-radius: 0.5rem;
-    transition: all 0.2s ease;
-    cursor: pointer;
-    outline: none;
-  }
-  
-  .btn:focus {
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-primary-500);
-  }
-  
-  .btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  
-  /* Button Variants */
-  .btn-primary {
-    background: linear-gradient(to right, var(--color-primary-600), var(--color-primary-700));
-    color: white;
-    box-shadow: 0 4px 14px 0 rgba(22, 163, 74, 0.3);
-  }
-  
-  .btn-primary:hover {
-    background: linear-gradient(to right, var(--color-primary-700), var(--color-primary-800));
-  }
-  
-  .btn-secondary {
-    background: linear-gradient(to right, var(--color-secondary-600), var(--color-secondary-700));
-    color: white;
-    box-shadow: 0 4px 14px 0 rgba(147, 51, 234, 0.3);
-  }
-  
-  .btn-secondary:hover {
-    background: linear-gradient(to right, var(--color-secondary-700), var(--color-secondary-800));
-  }
-  
-  .btn-success {
-    background: linear-gradient(to right, #22c55e, #16a34a);
-    color: white;
-  }
-  
-  .btn-success:hover {
-    background: linear-gradient(to right, #16a34a, #15803d);
-  }
-  
-  .btn-danger {
-    background: linear-gradient(to right, #ef4444, #dc2626);
-    color: white;
-  }
-  
-  .btn-danger:hover {
-    background: linear-gradient(to right, #dc2626, #b91c1c);
-  }
-  
-  .btn-warning {
-    background: linear-gradient(to right, #f59e0b, #d97706);
-    color: white;
-  }
-  
-  .btn-warning:hover {
-    background: linear-gradient(to right, #d97706, #b45309);
-  }
-  
-  .btn-outline {
-    border: 2px solid #d1d5db;
-    color: #374151;
-    background: transparent;
-  }
-  
-  .btn-outline:hover {
-    background-color: #f9fafb;
-  }
-  
-  .btn-ghost {
-    color: #4b5563;
-    background: transparent;
-  }
-  
-  .btn-ghost:hover {
-    background-color: #f3f4f6;
-  }
-  
-  /* Button Sizes */
-  .btn-sm {
-    padding: 0.375rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
     font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.05s;
   }
-  
-  .btn-lg {
-    padding: 0.75rem 1.5rem;
-    font-size: 1.125rem;
-  }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn > svg { flex-shrink: 0; }
+  /* Icons in older markup carry mr-2; the gap already spaces them */
+  .btn > svg.mr-2, .btn > svg.mr-1 { margin-right: 0; }
+
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+  .btn-secondary { background: var(--color-navy-800); color: #fff; }
+  .btn-secondary:hover:not(:disabled) { background: var(--color-navy-700); }
+  html.dark .btn-secondary { background: var(--surface-raised); border-color: var(--border-strong); }
+  html.dark .btn-secondary:hover:not(:disabled) { background: var(--border); }
+
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover:not(:disabled) { background: #15803d; }
+
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+  .btn-warning { background: #d97706; color: #fff; }
+  .btn-warning:hover:not(:disabled) { background: #b45309; }
+
+  .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+  .btn-outline:hover:not(:disabled) { background: var(--surface-muted); border-color: var(--text-subtle); }
+
+  .btn-ghost { background: transparent; color: var(--text-muted); }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-muted); color: var(--text); }
+
+  .btn-sm { min-height: 2rem; padding: 0.375rem 0.75rem; font-size: 0.8125rem; border-radius: 5px; }
+  .btn-lg { min-height: 3rem; padding: 0.75rem 1.5rem; font-size: 1rem; }
+  .btn-icon { min-height: 2.25rem; width: 2.25rem; padding: 0; }
 
   /* Cards */
   .card {
-    background-color: white;
-    border-radius: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
-    padding: 1.5rem;
-    transition: all 0.2s ease;
+    padding: 1.25rem;
   }
-  
-  .card-hover:hover {
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-    transform: translateY(-4px);
+  @media (min-width: 768px) { .card { padding: 1.5rem; } }
+  .card-hover { transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s; }
+  .card-hover:hover { box-shadow: var(--shadow-soft); border-color: var(--border-strong); }
+  .card-flush { padding: 0; overflow: hidden; }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
   }
 
-  /* Form Inputs */
-  .input {
-    width: 100%;
-    padding: 0.625rem 1rem;
-    border: 1px solid #d1d5db;
-    border-radius: 0.5rem;
-    transition: all 0.2s ease;
-    background-color: white;
-  }
-  
-  .input::placeholder {
-    color: #9ca3af;
-  }
-  
-  .input:focus {
-    outline: none;
-    border-color: var(--color-primary-500);
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.1);
-  }
-  
-  .input-error {
-    border-color: #ef4444;
-  }
-  
-  .input-error:focus {
-    border-color: #ef4444;
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
-  }
-  
-  .label {
+  /* Page headings */
+  .page-header { display: flex; flex-direction: column; gap: 1rem; }
+  @media (min-width: 640px) { .page-header { flex-direction: row; align-items: flex-end; justify-content: space-between; } }
+  .page-title { font-family: var(--font-heading); font-size: 1.375rem; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+  @media (min-width: 768px) { .page-title { font-size: 1.5rem; } }
+  .page-subtitle { margin-top: 0.25rem; font-size: 0.9rem; color: var(--text-muted); }
+  .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-subtle); }
+  .section-title { font-family: var(--font-heading); font-size: 1rem; font-weight: 600; color: var(--text); }
+
+  /* Forms */
+  .label { display: block; margin-bottom: 0.375rem; font-size: 0.8125rem; font-weight: 600; color: var(--text); }
+  .input, .select, .textarea {
     display: block;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #374151;
-    margin-bottom: 0.25rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.625rem 0.875rem;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  
+  .input::placeholder, .textarea::placeholder { color: var(--text-subtle); }
+  .input:hover, .select:hover, .textarea:hover { border-color: var(--text-subtle); }
+  .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+  .input:disabled, .select:disabled { background: var(--surface-muted); color: var(--text-subtle); cursor: not-allowed; }
   .select {
     appearance: none;
-    background-color: white;
-    cursor: pointer;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-    background-position: right 0.5rem center;
-    background-repeat: no-repeat;
-    background-size: 1.5em 1.5em;
     padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25em 1.25em;
   }
+  .input-error, .input-error:hover { border-color: #ef4444; }
+  .input-error:focus { box-shadow: 0 0 0 3px rgb(239 68 68 / 0.25); border-color: #ef4444; }
+  .field-error { margin-top: 0.375rem; font-size: 0.8125rem; color: #dc2626; display: flex; align-items: center; gap: 0.25rem; }
+  html.dark .field-error { color: #ff9a9a; }
+  .field-hint { margin-top: 0.375rem; font-size: 0.8125rem; color: var(--text-muted); }
 
   /* Badges */
   .badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.125rem 0.625rem;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 500;
-  }
-  
-  .badge-success {
-    background-color: #dcfce7;
-    color: #166534;
-  }
-  
-  .badge-warning {
-    background-color: #fef3c7;
-    color: #92400e;
-  }
-  
-  .badge-danger {
-    background-color: #fee2e2;
-    color: #991b1b;
-  }
-  
-  .badge-info {
-    background-color: #dbeafe;
-    color: #1e40af;
-  }
-  
-  .badge-purple {
-    background-color: #f3e8ff;
-    color: #6b21a8;
-  }
-  
-  .badge-gray {
-    background-color: #f3f4f6;
-    color: #374151;
-  }
-
-  /* Sidebar */
-  .sidebar-link {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border-radius: 0.5rem;
-    color: #4b5563;
-    transition: all 0.2s ease;
-    text-decoration: none;
-  }
-  
-  .sidebar-link:hover {
-    background-color: #f3f4f6;
-    color: #111827;
-  }
-  
-  .sidebar-link-active {
-    background-color: rgba(22, 163, 74, 0.1);
-    color: var(--color-primary-700);
-    font-weight: 500;
-  }
-
-  /* Stat Cards */
-  .stat-card {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-  
-  .stat-icon {
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 0.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-  }
-
-  /* Table */
-  .table-container {
-    overflow-x: auto;
-    border-radius: 0.75rem;
-    border: 1px solid #e5e7eb;
-  }
-  
-  .table {
-    min-width: 100%;
-    border-collapse: collapse;
-  }
-  
-  .table-header {
-    background-color: #f9fafb;
-  }
-  
-  .table-header th {
-    padding: 0.75rem 1.5rem;
-    text-align: left;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: #6b7280;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  
-  .table-body {
-    background-color: white;
-  }
-  
-  .table-body tr {
-    border-top: 1px solid #e5e7eb;
-  }
-  
-  .table-body td {
-    padding: 1rem 1.5rem;
+    display: inline-flex; align-items: center; gap: 0.375rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem; font-weight: 600; line-height: 1.1rem;
     white-space: nowrap;
-    font-size: 0.875rem;
-    color: #111827;
   }
-  
-  .table-row-hover:hover {
-    background-color: #f9fafb;
+  .badge-dot::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; opacity: 0.85; }
+  .badge-warning { background: var(--st-pending-bg); color: var(--st-pending-fg); }
+  .badge-info { background: var(--st-approved-bg); color: var(--st-approved-fg); }
+  .badge-teal { background: var(--st-assigned-bg); color: var(--st-assigned-fg); }
+  .badge-purple, .badge-accent { background: var(--st-progress-bg); color: var(--st-progress-fg); }
+  .badge-success { background: var(--st-completed-bg); color: var(--st-completed-fg); }
+  .badge-danger { background: var(--st-rejected-bg); color: var(--st-rejected-fg); }
+  .badge-gray { background: var(--st-neutral-bg); color: var(--st-neutral-fg); }
+
+  /* Sidebar (always dark grey, both themes) */
+  .sidebar-link {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.9rem; font-weight: 500;
+    color: #c4c9cf;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .sidebar-link:hover { background: rgb(255 255 255 / 0.06); color: #fff; }
+  .sidebar-link-active, .sidebar-link-active:hover {
+    background: rgb(255 255 255 / 0.1);
+    color: #fff;
+    box-shadow: inset 3px 0 0 #60a5fa;
   }
 
-  /* Gradient backgrounds for roles */
-  .bg-user-gradient {
-    background: linear-gradient(to bottom right, #3b82f6, #1d4ed8);
+  /* Stat cards */
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 1.125rem 1.25rem;
   }
-  
-  .bg-driver-gradient {
-    background: linear-gradient(to bottom right, #a855f7, #7e22ce);
+  .stat-icon { width: 2.25rem; height: 2.25rem; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+
+  /* Tabs (segmented) */
+  .tabs { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap;
+    padding: 0.75rem 0.875rem; margin-bottom: -1px;
+    font-size: 0.875rem; font-weight: 600; color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
   }
-  
-  .bg-admin-gradient {
-    background: linear-gradient(to bottom right, #22c55e, #15803d);
+  .tab:hover { color: var(--text); }
+  .tab-active, .tab-active:hover { color: var(--accent-text); border-bottom-color: var(--accent); }
+  .tab-count {
+    min-width: 1.25rem; padding: 0 0.4rem; border-radius: 4px;
+    font-size: 0.7rem; line-height: 1.25rem; text-align: center;
+    background: var(--st-neutral-bg); color: var(--st-neutral-fg);
   }
-  
-  .bg-pm-gradient {
-    background: linear-gradient(to bottom right, #f59e0b, #b45309);
+  .tab-active .tab-count { background: var(--accent); color: #fff; }
+
+  /* Filter chips */
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;
+    min-height: 2rem; padding: 0.3rem 0.75rem; border-radius: 6px;
+    font-size: 0.8125rem; font-weight: 600;
+    color: var(--text-muted); background: var(--surface); border: 1px solid var(--border-strong);
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .chip:hover { color: var(--text); border-color: var(--text-subtle); }
+  .chip-active, .chip-active:hover { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent); }
+
+  /* Tables */
+  .table-container { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+  .table { min-width: 100%; border-collapse: collapse; }
+  .table-header { background: var(--surface-muted); }
+  .table-header th {
+    padding: 0.625rem 1rem; text-align: left;
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+    color: var(--text-subtle);
+    border-bottom: 1px solid var(--border);
+  }
+  .table-body { background: var(--surface); }
+  .table-body tr + tr { border-top: 1px solid var(--border); }
+  .table-body td { padding: 0.75rem 1rem; white-space: nowrap; font-size: 0.875rem; color: var(--text); }
+  .table-row-hover:hover { background: var(--surface-muted); }
+
+  /* Selectable resource tile (vehicle / driver pickers) */
+  .choice {
+    display: flex; align-items: center; gap: 0.75rem; width: 100%;
+    padding: 0.75rem 0.875rem; text-align: left;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--border-strong); }
+  .choice-selected, .choice-selected:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .choice:disabled { cursor: not-allowed; background: var(--surface-muted); }
+  .choice:disabled .choice-main { opacity: 0.55; }
+
+  /* Loading skeleton */
+  .skeleton {
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--surface-muted) 25%, var(--border) 37%, var(--surface-muted) 63%);
+    background-size: 400% 100%;
+    animation: skeleton 1.3s ease infinite;
+  }
+
+  /* Legacy role "gradient" classes, now a flat colour */
+  .bg-user-gradient, .bg-admin-gradient, .bg-pm-gradient, .bg-driver-gradient {
+    background: var(--color-navy-800);
   }
 }
 
-/* ===========================================
-   Utility Classes
-   =========================================== */
+@keyframes skeleton { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+/* ---------------------------------------------------------------------
+   Utilities
+   --------------------------------------------------------------------- */
 @layer utilities {
-  .text-gradient {
-    background: linear-gradient(to right, var(--color-primary-600), var(--color-secondary-600));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-  
-  .glass {
-    background-color: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(16px);
-  }
+  .text-gradient { color: var(--accent); }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .glass { background: color-mix(in oklab, var(--surface) 80%, transparent); backdrop-filter: blur(12px); }
+  .bg-app { background-color: var(--app-bg); }
+  .bg-surface { background-color: var(--surface); }
+  .bg-surface-muted { background-color: var(--surface-muted); }
+  .border-default { border-color: var(--border); }
+  .text-muted { color: var(--text-muted); }
+  .text-subtle { color: var(--text-subtle); }
+  .text-accent { color: var(--accent-text); }
+  .bg-accent-soft { background-color: var(--accent-soft); }
+  .tabular { font-variant-numeric: tabular-nums; }
 }
 
-/* ===========================================
-   Custom Scrollbar (Global)
-   =========================================== */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+/* Thin scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 
-::-webkit-scrollbar-track {
-  background-color: #f3f4f6;
-  border-radius: 9999px;
-}
+/* ---------------------------------------------------------------------
+   Third-party: Leaflet
+   --------------------------------------------------------------------- */
+.leaflet-container { height: 100%; width: 100%; border-radius: 8px; z-index: 0; font-family: var(--font-sans); }
+.leaflet-popup-content-wrapper { border-radius: 10px; box-shadow: var(--shadow-pop); }
+.leaflet-popup-content { margin: 12px 14px; }
+html.dark .leaflet-tile-pane { filter: brightness(0.72) invert(1) contrast(0.9) hue-rotate(200deg) saturate(0.35) brightness(0.85); }
+html.dark .leaflet-popup-content-wrapper, html.dark .leaflet-popup-tip { background: var(--surface-raised); color: var(--text); }
+html.dark .leaflet-control-zoom a, html.dark .leaflet-bar a { background: var(--surface-raised); color: var(--text); border-color: var(--border); }
+html.dark .leaflet-control-attribution { background: rgb(26 29 33 / 0.85) !important; color: var(--text-subtle); }
 
-::-webkit-scrollbar-thumb {
-  background-color: #d1d5db;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: #9ca3af;
-}
-
-/* ===========================================
-   Leaflet Map Custom Styles
-   =========================================== */
-.leaflet-container {
-  border-radius: 0.75rem;
-  z-index: 0;
-  height: 100%;
-  width: 100%;
-}
-
-.leaflet-popup-content-wrapper {
-  border-radius: 0.5rem;
-  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-}
-
-.leaflet-popup-content {
-  margin: 0.75rem;
-}
-
-/* ===========================================
-   React Datepicker Custom Styles
-   =========================================== */
-.react-datepicker-wrapper {
-  width: 100%;
-}
-
-.react-datepicker__input-container input {
-  width: 100%;
-  padding: 0.625rem 1rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.5rem;
-}
-
-.react-datepicker__input-container input:focus {
-  outline: none;
-  border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.1);
-}
-
+/* ---------------------------------------------------------------------
+   Third-party: react-datepicker
+   --------------------------------------------------------------------- */
+.react-datepicker-wrapper { width: 100%; }
 .react-datepicker {
-  font-family: var(--font-sans);
-  border: none;
-  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
-  border-radius: 0.75rem;
+  font-family: var(--font-sans) !important;
+  background: var(--surface-raised) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
 }
-
-.react-datepicker__header {
-  background-color: var(--color-primary-500);
-  border: none;
-  border-top-left-radius: 0.75rem;
-  border-top-right-radius: 0.75rem;
-  padding-top: 0.75rem;
-}
-
-.react-datepicker__current-month,
-.react-datepicker__day-name {
-  color: white;
-}
-
+.react-datepicker__header { background: var(--surface-muted) !important; border-bottom: 1px solid var(--border) !important; }
+.react-datepicker__current-month, .react-datepicker__day-name, .react-datepicker-time__header { color: var(--text) !important; font-weight: 600; }
+.react-datepicker__day { color: var(--text) !important; border-radius: 4px !important; }
+.react-datepicker__day:hover { background: var(--accent-soft) !important; }
+.react-datepicker__day--disabled { color: var(--text-subtle) !important; opacity: 0.45; }
+.react-datepicker__day--today { font-weight: 700; color: var(--accent-text) !important; }
 .react-datepicker__day--selected,
-.react-datepicker__day--keyboard-selected {
-  background-color: var(--color-primary-500);
-}
+.react-datepicker__day--keyboard-selected { background: var(--accent) !important; color: #fff !important; }
+.react-datepicker__triangle { display: none; }
+.react-datepicker__navigation-icon::before { border-color: var(--text-muted) !important; }
+.react-datepicker__time-container, .react-datepicker__time, .react-datepicker__time-box { background: var(--surface-raised) !important; }
+.react-datepicker__time-list-item { color: var(--text); }
+.react-datepicker__time-list-item--selected { background: var(--accent) !important; }
 
-.react-datepicker__day--selected:hover,
-.react-datepicker__day--keyboard-selected:hover {
-  background-color: var(--color-primary-600);
-}
-
-.react-datepicker__time-container 
-.react-datepicker__time 
-.react-datepicker__time-box 
-ul.react-datepicker__time-list 
-li.react-datepicker__time-list-item--selected {
-  background-color: var(--color-primary-500);
-}
-
-/* ===========================================
-   Loading Spinner Animation
-   =========================================== */
+/* ---------------------------------------------------------------------
+   Spinner
+   --------------------------------------------------------------------- */
 .spinner {
-  animation: spin 1s linear infinite;
-  border-radius: 9999px;
-  border-width: 4px;
-  border-style: solid;
-  border-color: #e5e7eb;
-  border-top-color: #16a34a;
+  width: 1.5rem; height: 1.5rem;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
 }
+@keyframes spin { to { transform: rotate(360deg); } }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* ===========================================
-   Toast Customization
-   =========================================== */
-.toast-success {
-  background-color: #22c55e !important;
-}
-
-.toast-error {
-  background-color: #ef4444 !important;
-}
+/* Dark mode: sidebar / dark panels use the same neutral grey as the page */
+html.dark .bg-navy-900 { background-color: #16181b; }
+html.dark .bg-navy-950 { background-color: #0d0e10; }

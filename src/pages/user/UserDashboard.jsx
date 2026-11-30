@@ -1,515 +1,268 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  FiTruck,
-  FiCheckCircle,
-  FiClock,
-  FiMapPin,
-  FiPlus,
-  FiRefreshCw,
-  FiNavigation,
-  FiCalendar,
-  FiTrash2,
-  FiXCircle,
-  FiAlertTriangle,
-} from 'react-icons/fi';
-import { useAuth } from '../../context/AuthContext';
+import { FiTruck, FiCheckCircle, FiClock, FiMapPin, FiPlus, FiRefreshCw, FiNavigation, FiCalendar, FiTrash2, FiXCircle, FiUser, FiPhone, FiAlertCircle } from 'react-icons/fi';
 import { ridesAPI } from '../../services/api';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
-import Loader from '../../components/common/Loader';
+import { SkeletonList } from '../../components/common/Loader';
+import EmptyState from '../../components/common/EmptyState';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import RideRequestForm from '../../components/rides/RideRequestForm';
-import { formatDate, formatTime, formatDistance, formatRideId } from '../../utils/formatters';
+import { formatDate, formatDistance, formatRideId, formatTimeRange } from '../../utils/formatters';
 import { RIDE_TYPE_LABELS } from '../../utils/constants';
 import toast from 'react-hot-toast';
 
+const PENDING = ['pending', 'awaiting_pm', 'awaiting_admin'];
+const ACTIVE = [...PENDING, 'approved', 'pm_approved', 'assigned', 'in_progress'];
+const CLOSED = ['rejected', 'cancelled'];
+
+const FILTERS = [
+  { id: 'active', label: 'Active', match: (r) => ACTIVE.includes(r.status) },
+  { id: 'completed', label: 'Completed', match: (r) => r.status === 'completed' },
+  { id: 'closed', label: 'Rejected & cancelled', match: (r) => CLOSED.includes(r.status) },
+  { id: 'all', label: 'All', match: () => true },
+];
+
+const statusMessage = (ride) => {
+  switch (ride.status) {
+    case 'awaiting_admin':
+      return ride.requiresPMApproval
+        ? 'Waiting for approval. Trips over 15 km are also reviewed by the Project Manager.'
+        : 'Waiting for the Administrator to approve.';
+    case 'awaiting_pm':
+      return 'Waiting for the Project Manager to approve.';
+    case 'approved':
+    case 'pm_approved':
+      return 'Approved. A vehicle and driver will be assigned soon.';
+    case 'assigned':
+      return 'Your vehicle and driver are confirmed.';
+    case 'in_progress':
+      return 'Your ride is in progress.';
+    case 'completed':
+      return 'Ride completed.';
+    case 'rejected':
+      return ride.rejectedBy?.reason ? `Rejected: ${ride.rejectedBy.reason}` : 'This request was rejected.';
+    case 'cancelled':
+      return 'You cancelled this request.';
+    default:
+      return 'Your request is being processed.';
+  }
+};
+
+const RideItem = ({ ride, onCancel, onDelete }) => {
+  const canCancel = PENDING.includes(ride.status);
+  const canDelete = [...PENDING, ...CLOSED].includes(ride.status);
+  const rejected = ride.status === 'rejected';
+
+  return (
+    <article className="card card-hover !p-0 overflow-hidden">
+      <div className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="font-bold text-gray-900">Ride {formatRideId(ride.rideId)}</h3>
+            <span className="text-xs text-muted">{RIDE_TYPE_LABELS[ride.rideType]}</span>
+          </div>
+          <StatusBadge status={ride.status} />
+        </div>
+
+        <p className={`mt-2 text-sm flex items-start gap-1.5 ${rejected ? 'text-red-700' : 'text-muted'}`}>
+          {rejected && <FiAlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />}
+          {statusMessage(ride)}
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-gray-900">
+            <FiCalendar className="w-4 h-4 text-accent" />{formatDate(ride.scheduledDate, 'EEE, d MMM')}
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-semibold text-gray-900">
+            <FiClock className="w-4 h-4 text-accent" />{formatTimeRange(ride)}
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-muted">
+            <FiNavigation className="w-4 h-4" />{formatDistance(ride.calculatedDistance)}
+          </span>
+        </div>
+
+        <div className="mt-3 grid md:grid-cols-2 gap-2 text-sm">
+          <p className="flex gap-2 min-w-0"><FiMapPin className="w-4 h-4 mt-0.5 text-green-600 flex-shrink-0" /><span className="truncate text-gray-700" title={ride.pickupLocation?.address}>{ride.pickupLocation?.address}</span></p>
+          <p className="flex gap-2 min-w-0"><FiNavigation className="w-4 h-4 mt-0.5 text-red-500 flex-shrink-0" /><span className="truncate text-gray-700" title={ride.destinationLocation?.address}>{ride.destinationLocation?.address}</span></p>
+        </div>
+
+        {ride.assignedDriver && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-surface-muted border border-default px-3.5 py-3 text-sm">
+            <span className="inline-flex items-center gap-2 font-medium text-gray-900"><FiTruck className="w-4 h-4 text-accent" />{ride.assignedVehicle?.vehicleNumber}</span>
+            <span className="inline-flex items-center gap-2 font-medium text-gray-900"><FiUser className="w-4 h-4 text-accent" />{ride.assignedDriver.name}</span>
+            {ride.assignedDriver.phone && (
+              <a href={`tel:${ride.assignedDriver.phone}`} className="inline-flex items-center gap-2 text-accent font-medium"><FiPhone className="w-4 h-4" />{ride.assignedDriver.phone}</a>
+            )}
+          </div>
+        )}
+      </div>
+
+      {(canCancel || canDelete) && (
+        <div className="flex border-t border-default">
+          {canCancel && (
+            <button type="button" onClick={() => onCancel(ride)} className="flex-1 inline-flex items-center justify-center gap-2 py-3 text-sm font-semibold text-amber-700 hover:bg-amber-50 transition-colors">
+              <FiXCircle className="w-4 h-4" /> Cancel request
+            </button>
+          )}
+          {canCancel && canDelete && <span className="w-px bg-[var(--border)]" />}
+          {canDelete && (
+            <button type="button" onClick={() => onDelete(ride)} className="flex-1 inline-flex items-center justify-center gap-2 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors">
+              <FiTrash2 className="w-4 h-4" /> Delete
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+};
+
 const UserDashboard = () => {
-  const { user } = useAuth();
-  const [stats, setStats] = useState({
-    totalRides: 0,
-    completedRides: 0,
-    pendingRides: 0,
-    totalDistance: 0,
-  });
-  const [recentRides, setRecentRides] = useState([]);
+  const [stats, setStats] = useState({ totalRides: 0, completedRides: 0, pendingRides: 0, totalDistance: 0 });
+  const [rides, setRides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showRideModal, setShowRideModal] = useState(false);
+  const [filter, setFilter] = useState('active');
+  const [confirm, setConfirm] = useState(null); // { type: 'cancel' | 'delete', ride }
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const fetchData = useCallback(async (quiet = false) => {
+    quiet ? setRefreshing(true) : setLoading(true);
+    const [statsRes, ridesRes] = await Promise.allSettled([ridesAPI.getMyStats(), ridesAPI.getAll({ limit: 50 })]);
+    if (statsRes.status === 'fulfilled') setStats(statsRes.value.data.stats);
+    if (ridesRes.status === 'fulfilled') setRides(ridesRes.value.data.rides);
+    else toast.error('Could not load your rides. Please try again.');
+    setLoading(false);
+    setRefreshing(false);
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
-  const fetchData = async () => {
+  const counts = useMemo(
+    () => Object.fromEntries(FILTERS.map((f) => [f.id, rides.filter(f.match).length])),
+    [rides]
+  );
+  const visible = useMemo(() => rides.filter(FILTERS.find((f) => f.id === filter).match), [rides, filter]);
+
+  const runConfirm = async () => {
+    if (!confirm) return;
+    setActionLoading(true);
     try {
-      setLoading(true);
-      const [statsRes, ridesRes] = await Promise.allSettled([
-        ridesAPI.getMyStats(),
-        ridesAPI.getAll({ limit: 20 }),
-      ]);
-
-      if (statsRes.status === 'fulfilled') {
-        setStats(statsRes.value.data.stats);
+      if (confirm.type === 'cancel') {
+        await ridesAPI.cancel(confirm.ride._id);
+        toast.success(`Ride ${formatRideId(confirm.ride.rideId)} cancelled`);
+      } else {
+        await ridesAPI.delete(confirm.ride._id);
+        toast.success(`Ride ${formatRideId(confirm.ride.rideId)} deleted`);
       }
-      if (ridesRes.status === 'fulfilled') {
-        setRecentRides(ridesRes.value.data.rides);
-      }
+      setConfirm(null);
+      fetchData(true);
     } catch (error) {
-      toast.error('Failed to load dashboard data');
+      toast.error(error.response?.data?.message || 'Something went wrong. Please try again.');
     } finally {
-      setLoading(false);
+      setActionLoading(false);
     }
   };
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchData();
-    setRefreshing(false);
-    toast.success('Dashboard refreshed');
-  };
-
-  const handleRideCreated = () => {
-    setShowRideModal(false);
-    fetchData();
-  };
-
-  const handleDeleteRide = async (rideId) => {
-    try {
-      await ridesAPI.delete(rideId);
-      toast.success('Ride request deleted successfully');
-      fetchData(); // Refresh the list
-    } catch (error) {
-      const message = error.response?.data?.message || 'Failed to delete ride';
-      toast.error(message);
-    }
-  };
-
-  const handleCancelRide = async (rideId) => {
-    try {
-      await ridesAPI.cancel(rideId);
-      toast.success('Ride cancelled successfully');
-      fetchData(); // Refresh the list
-    } catch (error) {
-      const message = error.response?.data?.message || 'Failed to cancel ride';
-      toast.error(message);
-    }
-  };
-
-  if (loading) {
-    return <Loader fullScreen text="Loading dashboard..." />;
-  }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">My Rides</h1>
-          <p className="text-gray-600">Manage and track your ride requests</p>
+          <h1 className="page-title">My rides</h1>
+          <p className="page-subtitle">Request rides and follow their approval and assignment.</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-2">
+          <button type="button" onClick={() => fetchData(true)} disabled={refreshing} className="btn btn-outline" aria-label="Refresh">
+            <FiRefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+          <button type="button" onClick={() => setShowRideModal(true)} className="btn btn-primary">
+            <FiPlus className="w-4 h-4" /> Request a ride
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <StatCard loading={loading} title="Total requests" value={stats.totalRides} icon={FiTruck} iconBgColor="bg-primary-50" iconColor="text-primary-600" />
+        <StatCard loading={loading} title="In progress" value={stats.pendingRides} subtitle="pending or upcoming" icon={FiClock} iconBgColor="bg-amber-50" iconColor="text-amber-600" />
+        <StatCard loading={loading} title="Completed" value={stats.completedRides} icon={FiCheckCircle} iconBgColor="bg-green-50" iconColor="text-green-600" />
+        <StatCard loading={loading} title="Distance travelled" value={`${stats.totalDistance} km`} icon={FiNavigation} iconBgColor="bg-teal-50" iconColor="text-teal-600" />
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1" role="tablist" aria-label="Filter rides">
+        {FILTERS.map((f) => (
           <button
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="btn btn-outline"
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.id}
+            onClick={() => setFilter(f.id)}
+            className={`chip ${filter === f.id ? 'chip-active' : ''}`}
           >
-            <FiRefreshCw className={`w-5 h-5 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
+            {f.label}
+            <span className="opacity-70 tabular">{counts[f.id] ?? 0}</span>
           </button>
-          <button onClick={() => setShowRideModal(true)} className="btn btn-primary">
-            <FiPlus className="w-5 h-5 mr-2" />
-            Request New Ride
-          </button>
-        </div>
+        ))}
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <StatCard
-            title="Total Rides"
-            value={stats.totalRides}
+      {loading ? (
+        <SkeletonList rows={3} />
+      ) : visible.length === 0 ? (
+        <div className="card">
+          <EmptyState
             icon={FiTruck}
-            iconBgColor="bg-blue-100"
-            iconColor="text-blue-600"
-            subtitle="All time"
+            title={rides.length ? 'No rides in this view' : 'No rides yet'}
+            description={rides.length ? 'Try another filter.' : 'Request your first ride. It takes about a minute.'}
+            actionLabel={rides.length ? undefined : 'Request a ride'}
+            onAction={() => setShowRideModal(true)}
           />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <StatCard
-            title="Completed Rides"
-            value={stats.completedRides}
-            icon={FiCheckCircle}
-            iconBgColor="bg-green-100"
-            iconColor="text-green-600"
-            subtitle="Successfully finished"
-          />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          <StatCard
-            title="Pending Rides"
-            value={stats.pendingRides}
-            icon={FiClock}
-            iconBgColor="bg-yellow-100"
-            iconColor="text-yellow-600"
-            subtitle="Awaiting action"
-          />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <StatCard
-            title="Total Distance"
-            value={`${stats.totalDistance} km`}
-            icon={FiNavigation}
-            iconBgColor="bg-purple-100"
-            iconColor="text-purple-600"
-            subtitle="Kilometers traveled"
-          />
-        </motion.div>
-      </div>
-
-      {/* Recent Rides */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="card"
-      >
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-gray-900">My Rides</h2>
         </div>
-
-        {recentRides.length > 0 ? (
-          <div className="space-y-4">
-            {recentRides.map((ride) => (
-              <RideCard
-                key={ride._id}
-                ride={ride}
-                onDelete={handleDeleteRide}
-                onCancel={handleCancelRide}
-              />
+      ) : (
+        <div className="space-y-3">
+          <AnimatePresence initial={false}>
+            {visible.map((ride) => (
+              <motion.div key={ride._id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <RideItem
+                  ride={ride}
+                  onCancel={(r) => setConfirm({ type: 'cancel', ride: r })}
+                  onDelete={(r) => setConfirm({ type: 'delete', ride: r })}
+                />
+              </motion.div>
             ))}
-          </div>
-        ) : (
-          <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
-              <FiTruck className="w-8 h-8 text-blue-600" />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              No rides yet
-            </h3>
-            <p className="text-gray-600 mb-6 max-w-md mx-auto">
-              You haven't requested any rides yet. Click the button below to request your first ride.
-            </p>
-            <button 
-              onClick={() => setShowRideModal(true)} 
-              className="btn btn-primary inline-flex items-center"
-            >
-              <FiPlus className="w-5 h-5 mr-2" />
-              Request New Ride
-            </button>
-          </div>
-        )}
-      </motion.div>
+          </AnimatePresence>
+        </div>
+      )}
 
-      {/* Ride Request Modal */}
       <RideRequestForm
         isOpen={showRideModal}
         onClose={() => setShowRideModal(false)}
-        onSuccess={handleRideCreated}
+        onSuccess={() => {
+          setShowRideModal(false);
+          setFilter('active');
+          fetchData(true);
+        }}
+      />
+
+      <ConfirmDialog
+        isOpen={!!confirm}
+        onClose={() => setConfirm(null)}
+        onConfirm={runConfirm}
+        loading={actionLoading}
+        type={confirm?.type === 'delete' ? 'danger' : 'warning'}
+        title={confirm?.type === 'delete' ? 'Delete this request?' : 'Cancel this request?'}
+        message={
+          confirm?.type === 'delete'
+            ? 'It will be permanently removed. This cannot be undone.'
+            : 'It will be marked as cancelled and won’t be approved.'
+        }
+        confirmText={confirm?.type === 'delete' ? 'Delete' : 'Cancel request'}
+        cancelText={confirm?.type === 'delete' ? 'Keep it' : 'Keep request'}
       />
     </div>
   );
-};
-
-// Ride Card Component
-const RideCard = ({ ride, onDelete, onCancel }) => {
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [actionLoading, setActionLoading] = useState(false);
-
-  // Determine if ride can be deleted (pending states + cancelled + rejected)
-  const canDelete = ['pending', 'awaiting_pm', 'awaiting_admin', 'cancelled', 'rejected'].includes(ride.status);
-  // Determine if ride can be cancelled (only pending states, not already cancelled)
-  const canCancel = ['pending', 'awaiting_pm', 'awaiting_admin'].includes(ride.status);
-
-  const handleDelete = async () => {
-    setActionLoading(true);
-    await onDelete(ride._id);
-    setActionLoading(false);
-    setShowDeleteConfirm(false);
-  };
-
-  const handleCancel = async () => {
-    setActionLoading(true);
-    await onCancel(ride._id);
-    setActionLoading(false);
-    setShowCancelConfirm(false);
-  };
-
-  return (
-    <div className={`border rounded-xl p-4 hover:shadow-md transition-shadow relative ${
-      canCancel ? 'border-orange-200 bg-orange-50/30' : 'border-gray-100'
-    }`}>
-      <div className="flex flex-col lg:flex-row lg:items-start gap-4">
-        {/* Ride Info */}
-        <div className="flex-1">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <span className="font-semibold text-gray-900">
-              Ride {formatRideId(ride.rideId)}
-            </span>
-            <StatusBadge status={ride.status} type="ride" />
-            <span className="badge badge-info">
-              {RIDE_TYPE_LABELS[ride.rideType]}
-            </span>
-          </div>
-
-          {/* Status Message */}
-          <p className="text-sm text-gray-600 mb-4">
-            {getStatusMessage(ride)}
-          </p>
-
-          {/* Locations */}
-          <div className="grid md:grid-cols-2 gap-4">
-            {/* Pickup */}
-            <div className="flex gap-3">
-              <div className="flex-shrink-0 w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <FiMapPin className="w-5 h-5 text-green-600" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-gray-500 font-medium">PICKUP</p>
-                <p className="text-sm text-gray-900 truncate" title={ride.pickupLocation?.address}>
-                  {ride.pickupLocation?.address}
-                </p>
-              </div>
-            </div>
-
-            {/* Destination */}
-            <div className="flex gap-3">
-              <div className="flex-shrink-0 w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-                <FiNavigation className="w-5 h-5 text-red-600" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-gray-500 font-medium">DESTINATION</p>
-                <p className="text-sm text-gray-900 truncate" title={ride.destinationLocation?.address}>
-                  {ride.destinationLocation?.address}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right side info */}
-        <div className="flex flex-row lg:flex-col items-center lg:items-end gap-3 lg:gap-2">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-full">
-            <FiNavigation className="w-4 h-4 text-gray-600" />
-            <span className="font-semibold text-gray-900">
-              {formatDistance(ride.calculatedDistance)}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-gray-500 text-sm">
-            <FiCalendar className="w-4 h-4" />
-            <span>{formatDate(ride.scheduledDate)}</span>
-            <span>{formatTime(ride.scheduledTime)}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Driver Info (if assigned) */}
-      {ride.assignedDriver && (
-        <div className="mt-4 pt-4 border-t border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-              <span className="text-purple-700 font-semibold text-sm">
-                {ride.assignedDriver.name?.charAt(0)}
-              </span>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-gray-900">
-                {ride.assignedDriver.name}
-              </p>
-              <p className="text-xs text-gray-500">
-                {ride.assignedVehicle?.vehicleNumber} • {ride.assignedDriver.phone}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========== ACTION BUTTONS - Full Width Bar ========== */}
-      {(canCancel || canDelete) && (
-        <div className="mt-4 pt-4 border-t border-gray-200 flex flex-wrap gap-3">
-          {canCancel && (
-            <button
-              onClick={() => setShowCancelConfirm(true)}
-              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-orange-700 bg-orange-100 border-2 border-orange-300 rounded-xl hover:bg-orange-200 transition-colors"
-            >
-              <FiXCircle className="w-4 h-4" />
-              Cancel Ride
-            </button>
-          )}
-          {canDelete && (
-            <button
-              onClick={() => setShowDeleteConfirm(true)}
-              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-700 bg-red-100 border-2 border-red-300 rounded-xl hover:bg-red-200 transition-colors"
-            >
-              <FiTrash2 className="w-4 h-4" />
-              Delete Ride
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Cancel Confirmation Modal */}
-      <AnimatePresence>
-        {showCancelConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-            onClick={() => setShowCancelConfirm(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
-                  <FiAlertTriangle className="w-6 h-6 text-orange-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">Cancel Ride</h3>
-                  <p className="text-sm text-gray-500">Ride {formatRideId(ride.rideId)}</p>
-                </div>
-              </div>
-              <p className="text-gray-600 mb-6">
-                Are you sure you want to cancel this ride request? The ride will be marked as cancelled.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowCancelConfirm(false)}
-                  className="btn btn-outline flex-1"
-                  disabled={actionLoading}
-                >
-                  Keep Ride
-                </button>
-                <button
-                  onClick={handleCancel}
-                  disabled={actionLoading}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-600 text-white rounded-xl font-medium hover:bg-orange-700 transition-colors disabled:opacity-50"
-                >
-                  {actionLoading ? (
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                  ) : (
-                    <>
-                      <FiXCircle className="w-4 h-4" />
-                      Cancel Ride
-                    </>
-                  )}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-            onClick={() => setShowDeleteConfirm(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                  <FiTrash2 className="w-6 h-6 text-red-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">Delete Ride</h3>
-                  <p className="text-sm text-gray-500">Ride {formatRideId(ride.rideId)}</p>
-                </div>
-              </div>
-              <p className="text-gray-600 mb-6">
-                Are you sure you want to permanently delete this ride request? This action cannot be undone and the ride will be removed from the system.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowDeleteConfirm(false)}
-                  className="btn btn-outline flex-1"
-                  disabled={actionLoading}
-                >
-                  Keep Ride
-                </button>
-                <button
-                  onClick={handleDelete}
-                  disabled={actionLoading}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 transition-colors disabled:opacity-50"
-                >
-                  {actionLoading ? (
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                  ) : (
-                    <>
-                      <FiTrash2 className="w-4 h-4" />
-                      Delete
-                    </>
-                  )}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-};
-
-// Helper function for status messages
-const getStatusMessage = (ride) => {
-  const messages = {
-    pending: 'Your ride request is being processed.',
-    awaiting_pm: 'Awaiting Plant Manager approval (Long distance ride).',
-    awaiting_admin: 'Awaiting Admin approval.',
-    pm_approved: 'Approved by PM. Waiting for driver assignment.',
-    approved: 'Approved. Waiting for driver assignment.',
-    assigned: 'Driver assigned – Waiting to start.',
-    in_progress: 'Your ride is in progress.',
-    completed: 'Ride completed successfully.',
-    rejected: 'Your ride request was rejected.',
-    cancelled: 'Ride was cancelled.',
-  };
-  return messages[ride.status] || 'Status unknown';
 };
 
 export default UserDashboard;

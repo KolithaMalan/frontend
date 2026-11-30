@@ -11,7 +11,7 @@ import {
   FiX
 } from 'react-icons/fi';
 import StatusBadge from '../common/StatusBadge';
-import { formatDate, formatTime, formatDistance, formatAddress } from '../../utils/formatters';
+import { formatDate, formatTime, formatDistance, formatAddress, formatTimeRange } from '../../utils/formatters';
 import { RIDE_TYPE_LABELS, VEHICLE_TYPE_LABELS } from '../../utils/constants';
 
 const RideCard = ({ 
@@ -42,7 +42,7 @@ const RideCard = ({
             <div>
               <p className="font-medium text-gray-900">Ride #{ride.rideId}</p>
               <p className="text-sm text-gray-500">
-                {formatDate(ride.scheduledDate)} at {formatTime(ride.scheduledTime)}
+                {formatDate(ride.scheduledDate)} at {formatTimeRange(ride)}
               </p>
             </div>
           </div>
@@ -81,7 +81,7 @@ const RideCard = ({
             </span>
             <span className="flex items-center gap-1">
               <FiClock className="w-4 h-4" />
-              {formatTime(ride.scheduledTime)}
+              {formatTimeRange(ride)}
             </span>
           </div>
         </div>

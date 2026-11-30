@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { formatDate, formatTime, formatDistance } from './formatters';
+import { formatDate, formatTime, formatTimeRange, formatDistance } from './formatters';
 import { PM_APPROVAL_THRESHOLD_KM } from './constants'; 
 
 // Company logo/header configuration
@@ -174,7 +174,7 @@ export const generateRideHistoryPDF = (rides, filters = {}) => {
         `#${ride.rideId || 'N/A'}`,
         ride.requester?.name || 'N/A',
         formatDate(ride.scheduledDate),
-        formatTime(ride.scheduledTime),
+        formatTimeRange(ride),
         pickupAddr.length > 30 ? pickupAddr.substring(0, 27) + '...' : pickupAddr,
         destAddr.length > 30 ? destAddr.substring(0, 27) + '...' : destAddr,
         formatDistance(ride.actualDistance || ride.calculatedDistance || 0),

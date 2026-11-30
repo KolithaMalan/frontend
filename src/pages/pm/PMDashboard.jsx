@@ -1,84 +1,53 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import {
-  FiRefreshCw,
-  FiPlus,
-  FiInbox,
-  FiClock,
-  FiList,
-  FiBarChart2,
-  FiUsers,
-  FiTruck,
-  FiNavigation,
-} from 'react-icons/fi';
-
-import { useAuth } from '../../context/AuthContext';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { FiRefreshCw, FiPlus, FiInbox, FiClock, FiList, FiBarChart2, FiCheckCircle, FiNavigation, FiActivity, FiGrid, FiArrowRight } from 'react-icons/fi';
 import { ridesAPI, reportsAPI } from '../../services/api';
-
-import Loader from '../../components/common/Loader';
+import StatCard from '../../components/common/StatCard';
+import { SkeletonList } from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-
-import PMStatsCards from '../../components/pm/PMStatsCards';
 import PMApprovalCard from '../../components/pm/PMApprovalCard';
 import PMMapModal from '../../components/pm/PMMapModal';
 import PMHistoryList from '../../components/pm/PMHistoryList';
 import PMReports from '../../components/pm/PMReports';
-
-// ✅ NEW: Import Admin Tab Components
-import UserManagementTab from '../../components/admin/tabs/UserManagementTab';
-import VehicleManagementTab from '../../components/admin/tabs/VehicleManagementTab';
-import VehicleMileageTab from '../../components/admin/tabs/VehicleMileageTab';
-
 import RideRequestForm from '../../components/rides/RideRequestForm';
+import { PM_APPROVAL_THRESHOLD_KM } from '../../utils/constants';
 import toast from 'react-hot-toast';
 
-const PMDashboard = () => {
-  const { user } = useAuth();
+const VIEWS = [
+  { id: 'pending', label: 'Approvals', icon: FiClock },
+  { id: 'reports', label: 'Reports', icon: FiBarChart2 },
+  { id: 'history', label: 'My decisions', icon: FiList },
+];
 
+const PMDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  // ✅ UPDATED: Add new views
-  const [activeView, setActiveView] = useState('pending'); // pending | reports | history | users | vehicles | mileage
-
-  // Data
-  const [stats, setStats] = useState({
-    pendingApprovals: 0,
-    approvedToday: 0,
-    longDistanceRides: 0,
-    totalProcessed: 0,
-  });
-
+  const [activeView, setActiveView] = useState('pending');
+  const [stats, setStats] = useState({ pendingApprovals: 0, approvedToday: 0, longDistanceRides: 0, totalProcessed: 0 });
   const [pendingRides, setPendingRides] = useState([]);
 
-  // Modals
   const [selectedRide, setSelectedRide] = useState(null);
   const [showMapModal, setShowMapModal] = useState(false);
-  const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [rejecting, setRejecting] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
   const [showRideForm, setShowRideForm] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchData = useCallback(async (showLoader = true) => {
+  const fetchData = useCallback(async (quiet = false) => {
+    quiet ? setRefreshing(true) : setLoading(true);
     try {
-      if (showLoader) setLoading(true);
-      else setRefreshing(true);
-
-      const ridesResponse = await ridesAPI.getAwaitingPM();
-      setPendingRides(ridesResponse.data.rides);
-
-      const statsResponse = await reportsAPI.getDashboardStats();
+      const [ridesRes, statsRes] = await Promise.all([ridesAPI.getAwaitingPM(), reportsAPI.getDashboardStats()]);
+      setPendingRides(ridesRes.data.rides);
+      const s = statsRes.data.stats;
       setStats({
-        pendingApprovals:
-          statsResponse.data.stats.awaitingPM || ridesResponse.data.count,
-        approvedToday: statsResponse.data.stats.approvedToday || 0,
-        longDistanceRides:
-          statsResponse.data.stats.longDistanceRides || 0,
-        totalProcessed:
-          statsResponse.data.stats.totalProcessed || 0,
+        pendingApprovals: s.awaitingPM ?? ridesRes.data.count,
+        approvedToday: s.approvedToday || 0,
+        longDistanceRides: s.longDistanceRides || 0,
+        totalProcessed: s.totalProcessed || 0,
       });
     } catch (error) {
-      console.error('Failed to fetch data:', error);
-      toast.error('Failed to load dashboard data');
+      toast.error(error.response?.data?.message || 'Could not load approvals');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -87,330 +56,149 @@ const PMDashboard = () => {
 
   useEffect(() => {
     fetchData();
-
-    const interval = setInterval(() => {
-      fetchData(false);
-    }, 60000);
-
+    const interval = setInterval(() => fetchData(true), 60000);
     return () => clearInterval(interval);
   }, [fetchData]);
-
-  const handleRefresh = () => fetchData(false);
 
   const handleApprove = async (ride) => {
     setActionLoading(true);
     try {
       await ridesAPI.pmApprove(ride._id);
-      toast.success(
-        `Ride #${ride.rideId} approved! Admin will assign driver & vehicle.`
-      );
-      fetchData(false);
+      toast.success(`Ride #${ride.rideId} approved. It's ready for a vehicle and driver.`);
+      fetchData(true);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to approve ride');
+      toast.error(error.response?.data?.message || 'Could not approve the ride');
     } finally {
       setActionLoading(false);
     }
-  };
-
-  const handleReject = (ride) => {
-    setSelectedRide(ride);
-    setShowRejectDialog(true);
   };
 
   const confirmReject = async () => {
-    if (!selectedRide) return;
-
+    if (!rejecting) return;
     setActionLoading(true);
     try {
-      await ridesAPI.pmReject(selectedRide._id);
-      toast.success(`Ride #${selectedRide.rideId} rejected`);
-      setShowRejectDialog(false);
-      setSelectedRide(null);
-      fetchData(false);
+      await ridesAPI.pmReject(rejecting._id, rejectReason.trim());
+      toast.success(`Ride #${rejecting.rideId} rejected. The requester and Administrator have been notified.`);
+      setRejecting(null);
+      setRejectReason('');
+      fetchData(true);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to reject ride');
+      toast.error(error.response?.data?.message || 'Could not reject the ride');
     } finally {
       setActionLoading(false);
     }
   };
 
-  const handleViewMap = (ride) => {
-    setSelectedRide(ride);
-    setShowMapModal(true);
-  };
-
-  const handleRideCreated = () => {
-    setShowRideForm(false);
-    toast.success('Ride request submitted successfully!');
-    fetchData(false);
-  };
-
-  if (loading) {
-    return <Loader fullScreen text="Loading dashboard..." />;
-  }
-
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Welcome back, {user?.name?.split(' ')[0]}
-          </h1>
-          <p className="text-gray-600">
-            Manage approvals, users, and vehicles
-          </p>
+          <p className="eyebrow">Project Manager</p>
+          <h1 className="page-title">Approvals</h1>
+          <p className="page-subtitle">Final approval for trips over {PM_APPROVAL_THRESHOLD_KM} km.</p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="btn btn-outline"
-          >
-            <FiRefreshCw
-              className={`w-5 h-5 mr-2 ${refreshing ? 'animate-spin' : ''}`}
-            />
-            Refresh
-          </button>
-
-          <button
-            onClick={() => setShowRideForm(true)}
-            className="btn btn-primary"
-          >
-            <FiPlus className="w-5 h-5 mr-2" />
-            Request Ride
-          </button>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <PMStatsCards stats={stats} />
-
-      {/* ✅ UPDATED: View Toggle with 6 Tabs */}
-      <div className="bg-white rounded-xl p-2 shadow-sm border border-gray-200">
         <div className="flex flex-wrap gap-2">
-          {/* Pending Approvals */}
-          <button
-            onClick={() => setActiveView('pending')}
-            className={`
-              flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200
-              ${
-                activeView === 'pending'
-                  ? 'bg-amber-500 text-white shadow-md'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }
-            `}
-          >
-            <FiClock className="w-4 h-4" />
-            <span className="hidden sm:inline">Pending Approvals</span>
-            <span className="sm:hidden">Approvals</span>
-            {pendingRides.length > 0 && (
-              <span
-                className={`
-                  px-2 py-0.5 rounded-full text-xs font-bold
-                  ${
-                    activeView === 'pending'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-amber-500 text-white'
-                  }
-                `}
-              >
-                {pendingRides.length}
-              </span>
-            )}
+          <button type="button" onClick={() => fetchData(true)} disabled={refreshing} className="btn btn-outline" aria-label="Refresh">
+            <FiRefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
           </button>
-
-          {/* Reports */}
-          <button
-            onClick={() => setActiveView('reports')}
-            className={`
-              flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200
-              ${
-                activeView === 'reports'
-                  ? 'bg-amber-500 text-white shadow-md'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }
-            `}
-          >
-            <FiBarChart2 className="w-4 h-4" />
-            <span>Reports</span>
-          </button>
-
-          {/* History */}
-          <button
-            onClick={() => setActiveView('history')}
-            className={`
-              flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200
-              ${
-                activeView === 'history'
-                  ? 'bg-amber-500 text-white shadow-md'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }
-            `}
-          >
-            <FiList className="w-4 h-4" />
-            <span className="hidden sm:inline">My History</span>
-            <span className="sm:hidden">History</span>
-          </button>
-
-          {/* ✅ NEW: User Management */}
-          <button
-            onClick={() => setActiveView('users')}
-            className={`
-              flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200
-              ${
-                activeView === 'users'
-                  ? 'bg-amber-500 text-white shadow-md'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }
-            `}
-          >
-            <FiUsers className="w-4 h-4" />
-            <span>Users</span>
-          </button>
-
-          {/* ✅ NEW: Vehicle Management */}
-          <button
-            onClick={() => setActiveView('vehicles')}
-            className={`
-              flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200
-              ${
-                activeView === 'vehicles'
-                  ? 'bg-amber-500 text-white shadow-md'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }
-            `}
-          >
-            <FiTruck className="w-4 h-4" />
-            <span>Vehicles</span>
-          </button>
-
-          {/* ✅ NEW: Vehicle Mileage */}
-          <button
-            onClick={() => setActiveView('mileage')}
-            className={`
-              flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200
-              ${
-                activeView === 'mileage'
-                  ? 'bg-amber-500 text-white shadow-md'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }
-            `}
-          >
-            <FiNavigation className="w-4 h-4" />
-            <span>Mileage</span>
+          <button type="button" onClick={() => setShowRideForm(true)} className="btn btn-primary">
+            <FiPlus className="w-4 h-4" /> Request ride
           </button>
         </div>
       </div>
 
-      {/* ✅ UPDATED: Content with New Views */}
-      <motion.div
-        key={activeView}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-      >
-        {/* Pending Approvals */}
-        {activeView === 'pending' && (
-          <>
-            {pendingRides.length > 0 ? (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <StatCard loading={loading} title="Waiting for you" value={stats.pendingApprovals} icon={FiClock} iconBgColor="bg-amber-50" iconColor="text-amber-600" onClick={() => setActiveView('pending')} />
+        <StatCard loading={loading} title="Approved today" value={stats.approvedToday} icon={FiCheckCircle} iconBgColor="bg-green-50" iconColor="text-green-600" />
+        <StatCard loading={loading} title="Long-distance rides" value={stats.longDistanceRides} subtitle="all time" icon={FiNavigation} iconBgColor="bg-blue-50" iconColor="text-blue-600" />
+        <StatCard loading={loading} title="Your decisions" value={stats.totalProcessed} subtitle="approved by you" icon={FiActivity} iconBgColor="bg-primary-50" iconColor="text-primary-600" onClick={() => setActiveView('history')} />
+      </div>
+
+      <Link to="/admin" className="card card-hover flex items-center gap-4 !py-4 group">
+        <span className="stat-icon bg-navy-900 text-white flex-shrink-0"><FiGrid className="w-5 h-5" /></span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-semibold text-gray-900">Operations</span>
+          <span className="block text-sm text-muted">Everything the Administrator manages: all rides, assignments, vehicles, drivers, users and mileage.</span>
+        </span>
+        <FiArrowRight className="w-5 h-5 text-subtle group-hover:translate-x-0.5 transition-transform" />
+      </Link>
+
+      <div className="card !p-0">
+        <nav className="tabs px-2 sm:px-4" role="tablist">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              role="tab"
+              aria-selected={activeView === v.id}
+              onClick={() => setActiveView(v.id)}
+              className={`tab ${activeView === v.id ? 'tab-active' : ''}`}
+            >
+              <v.icon className="w-4 h-4" />
+              {v.label}
+              {v.id === 'pending' && pendingRides.length > 0 && <span className="tab-count">{pendingRides.length}</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="p-4 md:p-6" role="tabpanel">
+          {activeView === 'pending' &&
+            (loading ? (
+              <SkeletonList rows={2} />
+            ) : pendingRides.length ? (
               <div className="space-y-4">
                 {pendingRides.map((ride) => (
                   <PMApprovalCard
                     key={ride._id}
                     ride={ride}
                     onApprove={handleApprove}
-                    onReject={handleReject}
-                    onViewMap={handleViewMap}
+                    onReject={(r) => setRejecting(r)}
+                    onViewMap={(r) => { setSelectedRide(r); setShowMapModal(true); }}
                     loading={actionLoading}
                   />
                 ))}
               </div>
             ) : (
-              <div className="card">
-                <EmptyState
-                  icon={FiInbox}
-                  title="No pending approvals"
-                  description="All long-distance ride requests have been processed."
-                />
-              </div>
-            )}
-          </>
-        )}
+              <EmptyState icon={FiInbox} title="You're all caught up" description="Long-distance requests that need your approval will appear here." />
+            ))}
+          {activeView === 'reports' && <PMReports />}
+          {activeView === 'history' && <PMHistoryList />}
+        </div>
+      </div>
 
-        {/* Reports */}
-        {activeView === 'reports' && (
-          <div className="card">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-              Monthly Reports
-            </h2>
-            <PMReports />
-          </div>
-        )}
-
-        {/* History */}
-        {activeView === 'history' && (
-          <div className="card">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-              Approval History
-            </h2>
-            <PMHistoryList />
-          </div>
-        )}
-
-        {/* ✅ NEW: User Management */}
-        {activeView === 'users' && (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <UserManagementTab />
-          </div>
-        )}
-
-        {/* ✅ NEW: Vehicle Management */}
-        {activeView === 'vehicles' && (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <VehicleManagementTab />
-          </div>
-        )}
-
-        {/* ✅ NEW: Vehicle Mileage */}
-        {activeView === 'mileage' && (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <VehicleMileageTab />
-          </div>
-        )}
-      </motion.div>
-
-      {/* Map Modal */}
       <PMMapModal
         ride={selectedRide}
         isOpen={showMapModal}
-        onClose={() => {
-          setShowMapModal(false);
-          setSelectedRide(null);
-        }}
+        onClose={() => { setShowMapModal(false); setSelectedRide(null); }}
       />
 
-      {/* Reject Confirmation */}
       <ConfirmDialog
-        isOpen={showRejectDialog}
-        onClose={() => {
-          setShowRejectDialog(false);
-          setSelectedRide(null);
-        }}
+        isOpen={!!rejecting}
+        onClose={() => { setRejecting(null); setRejectReason(''); }}
         onConfirm={confirmReject}
-        title="Reject Ride Request"
-        message={`Are you sure you want to reject ride #${selectedRide?.rideId}?`}
-        confirmText="Reject"
+        title={`Reject ride #${rejecting?.rideId}?`}
+        message="The requester and the Administrator will be notified."
+        confirmText="Reject ride"
         type="danger"
         loading={actionLoading}
-      />
+      >
+        <label htmlFor="pm-reject-reason" className="label mt-4">Reason (shared with the requester)</label>
+        <textarea
+          id="pm-reject-reason"
+          rows={3}
+          className="textarea"
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          placeholder="e.g. Please use the shuttle for this route"
+          maxLength={300}
+        />
+      </ConfirmDialog>
 
-      {/* Create Ride Form */}
       <RideRequestForm
         isOpen={showRideForm}
         onClose={() => setShowRideForm(false)}
-        onSuccess={handleRideCreated}
+        onSuccess={() => { setShowRideForm(false); fetchData(true); }}
       />
     </div>
   );

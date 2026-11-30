@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import ThemeToggle from '../components/common/ThemeToggle';
+import { HeroIllustration, AboutIllustration } from '../components/home/Illustrations';
 import {
   FiTruck,
   FiMapPin,
@@ -29,7 +31,7 @@ const Home = () => {
     {
       icon: FiUsers,
       title: 'Multi-Role Access',
-      description: 'Separate dashboards for Users, Drivers, Admins, and Plant Managers with role-based permissions.',
+      description: 'Separate dashboards for Requestors, Administrators and the Project Manager, each with the right permissions.',
     },
     {
       icon: FiShield,
@@ -48,21 +50,22 @@ const Home = () => {
     },
   ];
 
+  // Facts about how the system works (not marketing figures)
   const stats = [
-    { value: '500+', label: 'Rides Completed' },
-    { value: '50+', label: 'Active Vehicles' },
-    { value: '100+', label: 'Happy Users' },
-    { value: '99.9%', label: 'Uptime' },
+    { value: '14 days', label: 'Book up to two weeks ahead' },
+    { value: '15 km+', label: 'Trips reviewed by the Project Manager' },
+    { value: 'SMS + Email', label: 'Updates at every step' },
+    { value: '0', label: 'Double bookings: each car and driver is booked once per slot' },
   ];
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-app">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-b border-gray-100">
+      <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-default">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-primary-500 rounded-xl flex items-center justify-center">
                 <FiTruck className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -82,7 +85,8 @@ const Home = () => {
               </a>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <ThemeToggle />
               <Link 
                 to="/login" 
                 className="text-gray-600 hover:text-gray-900 font-medium px-4 py-2 rounded-full hover:bg-gray-100 transition-colors"
@@ -101,7 +105,7 @@ const Home = () => {
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4 bg-gradient-to-br from-gray-50 via-white to-primary-50">
+      <section className="pt-32 pb-20 px-4 bg-white border-b border-default">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div
@@ -158,22 +162,16 @@ const Home = () => {
               className="relative"
             >
               <div className="relative z-10">
-                <img
-                  src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=800"
-                  alt="Fleet Management"
-                  className="rounded-2xl shadow-2xl"
-                />
+                <HeroIllustration className="w-full h-auto rounded-2xl shadow-md" />
               </div>
               {/* Decorative elements */}
-              <div className="absolute -top-4 -right-4 w-72 h-72 bg-primary-200 rounded-full opacity-20 blur-3xl"></div>
-              <div className="absolute -bottom-4 -left-4 w-72 h-72 bg-secondary-200 rounded-full opacity-20 blur-3xl"></div>
 
               {/* Floating cards */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.4 }}
-                className="absolute -bottom-6 -left-6 bg-white rounded-xl shadow-xl p-4 flex items-center gap-3"
+                className="absolute z-20 -bottom-6 -left-6 bg-white rounded-xl shadow-md p-4 flex items-center gap-3"
               >
                 <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
                   <FiCheckCircle className="w-6 h-6 text-green-600" />
@@ -188,7 +186,7 @@ const Home = () => {
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.6 }}
-                className="absolute -top-6 -right-6 bg-white rounded-xl shadow-xl p-4"
+                className="absolute z-20 -top-6 -right-6 bg-white rounded-xl shadow-md p-4"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
@@ -245,9 +243,9 @@ const Home = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
-                className="group p-8 bg-gray-50 rounded-2xl hover:bg-white hover:shadow-xl transition-all duration-300"
+                className="group p-8 bg-gray-50 rounded-2xl border border-default hover:bg-white transition-colors"
               >
-                <div className="w-14 h-14 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <div className="w-14 h-14 bg-primary-500 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
                   <feature.icon className="w-7 h-7 text-white" />
                 </div>
                 <h3 className="text-xl font-semibold text-gray-900 mb-3">{feature.title}</h3>
@@ -259,7 +257,7 @@ const Home = () => {
       </section>
 
       {/* How It Works */}
-      <section className="py-20 px-4 bg-gradient-to-br from-primary-600 via-primary-700 to-secondary-700">
+      <section className="py-20 px-4 bg-navy-900">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-white mb-4">How It Works</h2>
@@ -273,7 +271,7 @@ const Home = () => {
               { step: '01', title: 'Sign Up', description: 'Create your account in seconds' },
               { step: '02', title: 'Request Ride', description: 'Enter pickup and destination' },
               { step: '03', title: 'Get Approved', description: 'Quick approval from admin/PM' },
-              { step: '04', title: 'Enjoy Ride', description: 'Driver picks you up on time' },
+              { step: '04', title: 'Enjoy Ride', description: 'Your assigned driver picks you up on time' },
             ].map((item, index) => (
               <motion.div
                 key={index}
@@ -283,7 +281,7 @@ const Home = () => {
                 transition={{ delay: index * 0.1 }}
                 className="text-center"
               >
-                <div className="w-16 h-16 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-white/10 rounded-lg flex items-center justify-center mx-auto mb-4">
                   <span className="text-2xl font-bold text-white">{item.step}</span>
                 </div>
                 <h3 className="text-xl font-semibold text-white mb-2">{item.title}</h3>
@@ -303,11 +301,7 @@ const Home = () => {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
             >
-              <img
-                src="https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=800"
-                alt="About Us"
-                className="rounded-2xl shadow-xl"
-              />
+              <AboutIllustration className="w-full h-auto rounded-2xl shadow-md" />
             </motion.div>
 
             <motion.div
@@ -388,7 +382,7 @@ const Home = () => {
       </section>
 
       {/* Footer */}
-      <footer id="contact" className="bg-gray-900 text-white py-16 px-4">
+      <footer id="contact" className="bg-navy-950 text-white py-16 px-4">
         <div className="max-w-7xl mx-auto">
           <div className="grid md:grid-cols-4 gap-12">
             <div className="col-span-2 md:col-span-1">

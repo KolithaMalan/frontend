@@ -216,7 +216,7 @@ const LocationPicker = ({ value, onChange, placeholder = 'Search location...' })
       {/* Map Modal */}
       {showMap && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-lg w-full max-w-2xl overflow-hidden">
             <div className="p-4 border-b border-gray-200 flex items-center justify-between">
               <h3 className="font-semibold text-gray-900">Select Location on Map</h3>
               <button
@@ -274,7 +274,7 @@ const LocationPicker = ({ value, onChange, placeholder = 'Search location...' })
               <button
                 onClick={handleConfirmLocation}
                 disabled={!tempLocation}
-                className="btn-primary"
+                className="btn btn-primary"
               >
                 Confirm Location
               </button>

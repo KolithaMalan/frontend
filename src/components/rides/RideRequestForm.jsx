@@ -16,7 +16,7 @@ import {
 import Modal from '../common/Modal';
 import { ridesAPI } from '../../services/api';
 import { getBookingDateRange } from '../../utils/helpers';
-import { formatDistance } from '../../utils/formatters';
+import { formatDistance, formatDate, formatTimeRange } from '../../utils/formatters';
 import { PM_APPROVAL_THRESHOLD_KM, RIDE_TYPES, VEHICLE_TYPE_OPTIONS, VEHICLE_TYPE_LABELS } from '../../utils/constants';
 import toast from 'react-hot-toast';
 
@@ -304,6 +304,7 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
     destinationLocation: null,
     scheduledDate: null,
     scheduledTime: '',
+    scheduledEndTime: '',
     requiredVehicleType: '',
   });
   const [errors, setErrors] = useState({});
@@ -394,7 +395,13 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
     }
     
     if (!formData.scheduledTime) {
-      newErrors.scheduledTime = 'Please select a time';
+      newErrors.scheduledTime = 'Please select a start time';
+    }
+
+    if (!formData.scheduledEndTime) {
+      newErrors.scheduledEndTime = 'Please select an end time';
+    } else if (formData.scheduledTime && formData.scheduledEndTime <= formData.scheduledTime) {
+      newErrors.scheduledEndTime = 'End time must be after the start time';
     }
     
     if (!formData.requiredVehicleType) {
@@ -474,18 +481,19 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
         destinationLocation: formData.destinationLocation,
         scheduledDate: formatDateForAPI(formData.scheduledDate),
         scheduledTime: formData.scheduledTime,
+        scheduledEndTime: formData.scheduledEndTime,
         distance: distance,
         requiredVehicleType: formData.requiredVehicleType,
       };
 
-      console.log('📅 Submitting ride request:', payload);
-
       await ridesAPI.create(payload);
-      toast.success('Ride request submitted successfully!');
+      toast.success('Ride request submitted. You’ll be notified when it’s approved.');
       onSuccess?.();
       handleClose();
     } catch (error) {
-      const message = error.response?.data?.message || 'Failed to submit ride request';
+      const message = error.response?.data?.errors?.[0]?.message
+        || error.response?.data?.message
+        || 'Could not submit your request. Please try again.';
       toast.error(message);
     } finally {
       setLoading(false);
@@ -500,6 +508,7 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
       destinationLocation: null,
       scheduledDate: null,
       scheduledTime: '',
+      scheduledEndTime: '',
       requiredVehicleType: '',
     });
     setErrors({});
@@ -574,6 +583,11 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
       return false;
     });
   };
+
+  // End time options: every 30 minutes after the chosen start, same day
+  const endTimeOptions = formData.scheduledTime
+    ? timeOptions.filter((t) => t.value > formData.scheduledTime)
+    : [];
 
   const requiresPMApproval = distance && distance > PM_APPROVAL_THRESHOLD_KM;
 
@@ -660,8 +674,8 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
                       : 'border-gray-200 hover:border-gray-300'
                   }`}
                 >
-                  <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mb-4">
-                    <FiRefreshCw className="w-6 h-6 text-purple-600" />
+                  <div className="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center mb-4">
+                    <FiRefreshCw className="w-6 h-6 text-teal-600" />
                   </div>
                   <h4 className="font-semibold text-gray-900 mb-1">Return Trip</h4>
                   <p className="text-sm text-gray-500">
@@ -778,55 +792,85 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                {/* ✅ UPDATED: Date Picker with fixed icon */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="label">Date</label>
+                  <label className="label" htmlFor="ride-date">Date</label>
                   <div className="relative">
-                    <FiCalendar className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+                    <FiCalendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none z-10" />
                     <DatePicker
+                      id="ride-date"
                       selected={formData.scheduledDate}
                       onChange={(date) => {
                         handleChange('scheduledDate', date);
                         handleChange('scheduledTime', '');
+                        handleChange('scheduledEndTime', '');
                       }}
                       minDate={minDate}
                       maxDate={maxDate}
                       placeholderText="Select date"
-                      className={`input pl-12 w-full ${errors.scheduledDate ? 'input-error' : ''}`}
+                      className={`input pl-9 w-full ${errors.scheduledDate ? 'input-error' : ''}`}
                       dateFormat="dd/MM/yyyy"
                       popperClassName="z-50"
                       popperPlacement="bottom-start"
                     />
                   </div>
-                  {errors.scheduledDate && (
-                    <p className="mt-1 text-sm text-red-500">{errors.scheduledDate}</p>
-                  )}
+                  {errors.scheduledDate && <p className="field-error">{errors.scheduledDate}</p>}
                 </div>
 
-                {/* Time Picker */}
                 <div>
-                  <label className="label">Time</label>
+                  <label className="label" htmlFor="ride-start">Start time</label>
                   <div className="relative">
-                    <FiClock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+                    <FiClock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
                     <select
+                      id="ride-start"
                       value={formData.scheduledTime}
-                      onChange={(e) => handleChange('scheduledTime', e.target.value)}
-                      className={`input select pl-12 ${errors.scheduledTime ? 'input-error' : ''}`}
+                      disabled={!formData.scheduledDate}
+                      onChange={(e) => {
+                        const start = e.target.value;
+                        handleChange('scheduledTime', start);
+                        if (formData.scheduledEndTime && formData.scheduledEndTime <= start) {
+                          handleChange('scheduledEndTime', '');
+                        }
+                      }}
+                      className={`select pl-9 ${errors.scheduledTime ? 'input-error' : ''}`}
                     >
-                      <option value="">Select time</option>
+                      <option value="">{formData.scheduledDate ? 'Select' : 'Pick a date first'}</option>
                       {getFilteredTimeOptions().map((time) => (
-                        <option key={time.value} value={time.value}>
-                          {time.label}
-                        </option>
+                        <option key={time.value} value={time.value}>{time.label}</option>
                       ))}
                     </select>
                   </div>
-                  {errors.scheduledTime && (
-                    <p className="mt-1 text-sm text-red-500">{errors.scheduledTime}</p>
+                  {errors.scheduledTime && <p className="field-error">{errors.scheduledTime}</p>}
+                </div>
+
+                <div>
+                  <label className="label" htmlFor="ride-end">End time</label>
+                  <div className="relative">
+                    <FiClock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
+                    <select
+                      id="ride-end"
+                      value={formData.scheduledEndTime}
+                      disabled={!formData.scheduledTime}
+                      onChange={(e) => handleChange('scheduledEndTime', e.target.value)}
+                      className={`select pl-9 ${errors.scheduledEndTime ? 'input-error' : ''}`}
+                    >
+                      <option value="">{formData.scheduledTime ? 'Select' : 'Pick a start first'}</option>
+                      {endTimeOptions.map((time) => (
+                        <option key={time.value} value={time.value}>{time.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {errors.scheduledEndTime ? (
+                    <p className="field-error">{errors.scheduledEndTime}</p>
+                  ) : (
+                    <p className="field-hint">When you expect to be back</p>
                   )}
                 </div>
               </div>
+
+              <p className="text-xs text-muted -mt-2">
+                The vehicle and driver are booked for this whole time slot, so please give a realistic end time.
+              </p>
 
               {/* Vehicle Type Dropdown */}
               <div>
@@ -858,7 +902,14 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
               <div className="bg-gray-50 rounded-xl p-4 space-y-3">
                 <h4 className="font-semibold text-gray-900">Ride Summary</h4>
                 
-                <div className="grid grid-cols-3 gap-4 text-sm">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <p className="text-gray-500">When</p>
+                    <p className="font-medium text-gray-900">
+                      {formData.scheduledDate ? formatDate(formData.scheduledDate, 'd MMM') : '-'}
+                      {formData.scheduledTime ? `, ${formatTimeRange(formData.scheduledTime, formData.scheduledEndTime)}` : ''}
+                    </p>
+                  </div>
                   <div>
                     <p className="text-gray-500">Trip Type</p>
                     <p className="font-medium text-gray-900">
@@ -899,7 +950,7 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
                     <div className="flex items-center gap-2 text-amber-700">
                       <FiAlertCircle className="w-4 h-4" />
                       <p className="text-sm">
-                        This ride exceeds 15km and will require Plant Manager approval.
+                        This ride is over 15 km, so the Project Manager will also review it.
                       </p>
                     </div>
                   </div>
@@ -936,7 +987,7 @@ const RideRequestForm = ({ isOpen, onClose, onSuccess }) => {
               className="btn btn-primary"
             >
               Continue
-              <FiArrowRight className="w-5 h-5 ml-2" />
+              <FiArrowRight className="w-4 h-4" />
             </button>
           ) : (
             <button

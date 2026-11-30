@@ -15,8 +15,6 @@ import EmptyState from '../../common/EmptyState';
 import StatusBadge from '../../common/StatusBadge';
 import UserForm from '../UserFormModal';
 import ConfirmDialog from '../../common/ConfirmDialog';
-import { ROLE_LABELS, DRIVER_STATUS_LABELS } from '../../../utils/constants';
-import { getRoleBadgeColor, getStatusBgColor } from '../../../utils/formatters';
 import { formatDate, formatPhone } from '../../../utils/formatters';
 import { getInitials } from '../../../utils/helpers';
 import toast from 'react-hot-toast';
@@ -121,15 +119,8 @@ const UserManagementTab = () => {
     fetchUsers(false, pagination.page);
   };
 
-  const getRoleGradient = (role) => {
-    const gradients = {
-      user: 'from-blue-500 to-blue-600',
-      driver: 'from-purple-500 to-purple-600',
-      admin: 'from-green-500 to-green-600',
-      project_manager: 'from-amber-500 to-amber-600',
-    };
-    return gradients[role] || gradients.user;
-  };
+  const avatarTone = (role) =>
+    ({ user: 'bg-blue-500', admin: 'bg-teal-500', project_manager: 'bg-primary-500' }[role] || 'bg-gray-400');
 
   if (loading) {
     return <Loader text="Loading users..." />;
@@ -137,8 +128,6 @@ const UserManagementTab = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header & Actions */}
-      {/* Header & Actions - BEAUTIFUL UI */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex flex-col sm:flex-row gap-3 flex-1">
           {/* Search */}
@@ -153,43 +142,36 @@ const UserManagementTab = () => {
             />
           </div>
 
-          {/* Role Filter - BEAUTIFUL */}
-          <div className="relative min-w-[200px]">
-            <FiFilter className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none z-10" />
+          <div className="relative sm:w-56">
+            <FiFilter className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none z-10" />
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="input pl-10 pr-10 appearance-none bg-white cursor-pointer"
+              className="select pl-9"
+              aria-label="Filter by role"
             >
-              <option value="">All Roles</option>
-              <option value="user">👤 Users</option>
-              <option value="driver">🚗 Drivers</option>
-              <option value="admin">👑 Admins</option>
-              <option value="project_manager">📊 Plant Manager</option>
+              <option value="">All roles</option>
+              <option value="user">Requestors</option>
+              <option value="admin">Administrators</option>
+              <option value="project_manager">Project Manager</option>
             </select>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-              <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </div>
           </div>
         </div>
 
-        {/* Action Buttons - BEAUTIFUL */}
         <div className="flex gap-3">
           <button
             onClick={handleRefresh}
             disabled={refreshing}
             className="btn btn-outline"
           >
-            <FiRefreshCw className={`w-5 h-5 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+            <FiRefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <button
             onClick={handleCreateUser}
             className="btn btn-primary"
           >
-            <FiPlus className="w-5 h-5 mr-2" />
+            <FiPlus className="w-4 h-4" />
             Create User
           </button>
         </div>
@@ -197,7 +179,7 @@ const UserManagementTab = () => {
 
       {/* Users List */}
       {users.length > 0 ? (
-        <div className="card overflow-hidden p-0">
+        <div className="card card-flush">
           <div className="overflow-x-auto">
             <table className="table">
               <thead className="table-header">
@@ -205,7 +187,6 @@ const UserManagementTab = () => {
                   <th>User</th>
                   <th>Contact</th>
                   <th>Role</th>
-                  <th>Status</th>
                   <th>Joined</th>
                   <th>Actions</th>
                 </tr>
@@ -220,7 +201,7 @@ const UserManagementTab = () => {
                   >
                     <td>
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${getRoleGradient(user.role)} flex items-center justify-center text-white font-semibold text-sm`}>
+                        <div className={`w-9 h-9 rounded-full ${avatarTone(user.role)} flex items-center justify-center text-white font-semibold text-sm`}>
                           {getInitials(user.name)}
                         </div>
                         <div>
@@ -233,12 +214,7 @@ const UserManagementTab = () => {
                       <p className="text-sm text-gray-900">{formatPhone(user.phone)}</p>
                     </td>
                     <td>
-                      <span className={`inline-flex px-2.5 py-1 text-xs font-medium rounded-full ${getRoleBadgeColor(user.role)}`}>
-                        {ROLE_LABELS[user.role]}
-                      </span>
-                    </td>
-                    <td>
-                      <StatusBadge status={user.status} type="driver" />
+                      <StatusBadge status={user.role} type="role" showDot={false} />
                     </td>
                     <td>
                       <p className="text-sm text-gray-500">{formatDate(user.createdAt)}</p>
@@ -247,7 +223,8 @@ const UserManagementTab = () => {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleEditUser(user)}
-                          className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          className="btn btn-ghost btn-icon"
+                          aria-label={`Edit ${user.name}`}
                           title="Edit"
                         >
                           <FiEdit2 className="w-4 h-4" />
@@ -255,7 +232,8 @@ const UserManagementTab = () => {
                         {!user.isHardcoded && (
                           <button
                             onClick={() => handleDeleteUser(user)}
-                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            className="btn btn-ghost btn-icon hover:!text-red-600"
+                            aria-label={`Delete ${user.name}`}
                             title="Delete"
                           >
                             <FiTrash2 className="w-4 h-4" />

@@ -14,7 +14,7 @@ import {
 import Modal from '../common/Modal';
 import StatusBadge from '../common/StatusBadge';
 import MapComponent from '../maps/MapComponent';
-import { formatDate, formatTime, formatDistance, formatPhone } from '../../utils/formatters';
+import { formatDate, formatTime, formatDistance, formatPhone, formatTimeRange } from '../../utils/formatters';
 import { RIDE_TYPE_LABELS, RIDE_STATUS_LABELS } from '../../utils/constants';
 
 const RideDetails = ({ ride, isOpen, onClose }) => {
@@ -107,7 +107,7 @@ const RideDetails = ({ ride, isOpen, onClose }) => {
               <FiClock className="w-4 h-4" />
               <span className="text-sm">Scheduled Time</span>
             </div>
-            <p className="font-semibold text-gray-900">{formatTime(ride.scheduledTime)}</p>
+            <p className="font-semibold text-gray-900">{formatTimeRange(ride)}</p>
           </div>
         </div>
 

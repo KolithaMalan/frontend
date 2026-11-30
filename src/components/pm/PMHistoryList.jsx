@@ -10,7 +10,7 @@ import {
 import { reportsAPI } from '../../services/api';
 import StatusBadge from '../common/StatusBadge';
 import Loader from '../common/Loader';
-import { formatDate, formatTime, formatDistance } from '../../utils/formatters';
+import { formatDate, formatTime, formatDistance, formatTimeRange } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 
 const PMHistoryList = () => {
@@ -118,7 +118,7 @@ const PMHistoryList = () => {
                   </div>
                   <div>
                     <p className="text-gray-500">Time</p>
-                    <p className="font-medium text-gray-900">{formatTime(ride.scheduledTime)}</p>
+                    <p className="font-medium text-gray-900">{formatTimeRange(ride)}</p>
                   </div>
                   <div>
                     <p className="text-gray-500">Pickup</p>

@@ -31,6 +31,26 @@ export const formatTime = (time) => {
   }
 };
 
+/** "10:00 AM – 12:00 PM" from a ride (falls back to start time only for old rides) */
+export const formatTimeRange = (rideOrStart, end) => {
+  const start = typeof rideOrStart === 'object' && rideOrStart !== null ? rideOrStart.scheduledTime : rideOrStart;
+  const finish = typeof rideOrStart === 'object' && rideOrStart !== null ? rideOrStart.scheduledEndTime : end;
+  if (!start) return '-';
+  return finish ? `${formatTime(start)} – ${formatTime(finish)}` : formatTime(start);
+};
+
+/** Instant -> "10:00 AM" in Sri Lanka time (matches how rides are entered) */
+export const formatClock = (date) => {
+  if (!date) return '-';
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Colombo',
+    }).format(new Date(date));
+  } catch {
+    return '-';
+  }
+};
+
 // Format relative time
 export const formatRelativeTime = (date) => {
   if (!date) return '-';
@@ -101,8 +121,8 @@ export const getStatusColorClass = (status) => {
     awaiting_admin: 'badge-warning',
     pm_approved: 'badge-info',
     approved: 'badge-info',
-    assigned: 'badge-purple',
-    in_progress: 'badge-info',
+    assigned: 'badge-teal',
+    in_progress: 'badge-accent',
     completed: 'badge-success',
     rejected: 'badge-danger',
     cancelled: 'badge-gray',
@@ -122,8 +142,8 @@ export const getStatusBgColor = (status) => {
     awaiting_admin: 'bg-yellow-100 text-yellow-800',
     pm_approved: 'bg-blue-100 text-blue-800',
     approved: 'bg-blue-100 text-blue-800',
-    assigned: 'bg-purple-100 text-purple-800',
-    in_progress: 'bg-cyan-100 text-cyan-800',
+    assigned: 'bg-teal-100 text-teal-800',
+    in_progress: 'bg-primary-100 text-primary-800',
     completed: 'bg-green-100 text-green-800',
     rejected: 'bg-red-100 text-red-800',
     cancelled: 'bg-gray-100 text-gray-800',
@@ -139,9 +159,8 @@ export const getStatusBgColor = (status) => {
 export const getRoleBadgeColor = (role) => {
   const colorMap = {
     user: 'bg-blue-100 text-blue-800',
-    driver: 'bg-purple-100 text-purple-800',
-    admin: 'bg-green-100 text-green-800',
-    project_manager: 'bg-amber-100 text-amber-800',
+    admin: 'bg-teal-100 text-teal-800',
+    project_manager: 'bg-primary-100 text-primary-800',
   };
   return colorMap[role] || 'bg-gray-100 text-gray-800';
 };

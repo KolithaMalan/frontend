@@ -202,7 +202,7 @@ const PMReports = () => {
               Long Distance Rides Analysis
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center p-6 bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl border border-amber-200">
+              <div className="text-center p-6 bg-amber-50 rounded-lg border border-amber-200">
                 <p className="text-4xl font-bold text-amber-600 mb-2">{report.longDistanceRides}</p>
                 <p className="text-sm text-amber-800 font-medium">Total Long Distance</p>
                 <p className="text-xs text-amber-600 mt-1">Requires PM approval</p>

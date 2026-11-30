@@ -93,19 +93,19 @@ const ResetPassword = () => {
     >
       {/* Mobile Logo */}
       <div className="lg:hidden flex items-center justify-center gap-3 mb-8">
-        <div className="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
+        <div className="w-12 h-12 bg-primary-500 rounded-xl flex items-center justify-center">
           <FiTruck className="w-7 h-7 text-white" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">RideManager</h1>
-          <p className="text-sm text-gray-500">Transport Solutions</p>
+          <p className="text-sm text-gray-500">Fleet & ride requests</p>
         </div>
       </div>
 
       {!success ? (
         <>
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold text-gray-900">Reset Password</h2>
+          <div className="mb-8">
+            <h2 className="text-[1.75rem] font-semibold text-gray-900">Reset Password</h2>
             <p className="text-gray-600 mt-2">
               Enter your new password below.
             </p>
@@ -132,14 +132,14 @@ const ResetPassword = () => {
                 New Password
               </label>
               <div className="relative">
-                <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   id="password"
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  className={`input pl-12 pr-12 ${errors.password ? 'input-error' : ''}`}
+                  className={`input pl-10 pr-12 ${errors.password ? 'input-error' : ''}`}
                   placeholder="Enter new password (min. 8 chars)"
                 />
                 <button
@@ -151,7 +151,7 @@ const ResetPassword = () => {
                 </button>
               </div>
               {errors.password && (
-                <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+                <p className="field-error">{errors.password}</p>
               )}
             </div>
 
@@ -161,14 +161,14 @@ const ResetPassword = () => {
                 Confirm New Password
               </label>
               <div className="relative">
-                <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   id="confirmPassword"
                   name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className={`input pl-12 pr-12 ${errors.confirmPassword ? 'input-error' : ''}`}
+                  className={`input pl-10 pr-12 ${errors.confirmPassword ? 'input-error' : ''}`}
                   placeholder="Confirm your new password"
                 />
                 <button
@@ -180,7 +180,7 @@ const ResetPassword = () => {
                 </button>
               </div>
               {errors.confirmPassword && (
-                <p className="text-red-500 text-sm mt-1">{errors.confirmPassword}</p>
+                <p className="field-error">{errors.confirmPassword}</p>
               )}
             </div>
 
@@ -207,7 +207,7 @@ const ResetPassword = () => {
           <div className="inline-flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mb-6">
             <FiCheckCircle className="w-10 h-10 text-green-600" />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-3">Password Reset!</h2>
+          <h2 className="text-[1.75rem] font-semibold text-gray-900 mb-3">Password Reset!</h2>
           <p className="text-gray-600 mb-6">
             Your password has been reset successfully. You'll be redirected to the login page shortly.
           </p>
