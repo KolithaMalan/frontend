@@ -219,11 +219,11 @@ const UserFormModal = ({ isOpen, onClose, user = null, onSuccess }) => {
               onChange={handleChange}
               className={`select pl-12 ${errors.role ? 'input-error' : ''}`}
             >
-              <option value="user">User</option>
-              <option value="driver">Driver</option>
-              <option value="admin">Admin</option>
+              <option value="user">Requestor</option>
+              <option value="admin">Administrator</option>
             </select>
           </div>
+          <p className="field-hint">Drivers don&apos;t sign in. Add them from the Drivers tab instead.</p>
           {errors.role && <p className="mt-1 text-sm text-red-500">{errors.role}</p>}
         </div>
 
@@ -239,7 +239,7 @@ const UserFormModal = ({ isOpen, onClose, user = null, onSuccess }) => {
           <button
             type="submit"
             disabled={loading}
-            className="btn-primary flex-1"
+            className="btn btn-primary flex-1"
           >
             {loading ? (
               <span className="flex items-center justify-center gap-2">

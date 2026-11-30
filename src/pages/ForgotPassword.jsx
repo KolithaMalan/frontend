@@ -49,19 +49,19 @@ const ForgotPassword = () => {
     >
       {/* Mobile Logo */}
       <div className="lg:hidden flex items-center justify-center gap-3 mb-8">
-        <div className="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
+        <div className="w-12 h-12 bg-primary-500 rounded-xl flex items-center justify-center">
           <FiTruck className="w-7 h-7 text-white" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">RideManager</h1>
-          <p className="text-sm text-gray-500">Transport Solutions</p>
+          <p className="text-sm text-gray-500">Fleet & ride requests</p>
         </div>
       </div>
 
       {!sent ? (
         <>
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold text-gray-900">Forgot Password</h2>
+          <div className="mb-8">
+            <h2 className="text-[1.75rem] font-semibold text-gray-900">Forgot Password</h2>
             <p className="text-gray-600 mt-2">
               Enter your email address and we'll send you a link to reset your password.
             </p>
@@ -74,7 +74,7 @@ const ForgotPassword = () => {
                 Email Address
               </label>
               <div className="relative">
-                <FiMail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
                 <input
                   type="email"
                   id="forgot-email"
@@ -84,12 +84,12 @@ const ForgotPassword = () => {
                     setEmail(e.target.value);
                     if (error) setError('');
                   }}
-                  className={`input pl-12 ${error ? 'input-error' : ''}`}
+                  className={`input pl-10 ${error ? 'input-error' : ''}`}
                   placeholder="Enter your registered email"
                 />
               </div>
               {error && (
-                <p className="text-red-500 text-sm mt-1">{error}</p>
+                <p className="field-error">{error}</p>
               )}
             </div>
 
@@ -116,7 +116,7 @@ const ForgotPassword = () => {
           <div className="inline-flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mb-6">
             <FiCheckCircle className="w-10 h-10 text-green-600" />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-3">Check Your Email</h2>
+          <h2 className="text-[1.75rem] font-semibold text-gray-900 mb-3">Check Your Email</h2>
           <p className="text-gray-600 mb-2">
             We've sent a password reset link to:
           </p>

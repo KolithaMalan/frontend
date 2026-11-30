@@ -5,7 +5,7 @@ import { ridesAPI } from '../../services/api';
 import MapComponent from '../../components/maps/MapComponent';
 import StatusBadge from '../../components/common/StatusBadge';
 import Loader from '../../components/common/Loader';
-import { formatDate, formatTime, formatDistance } from '../../utils/formatters';
+import { formatDate, formatTime, formatDistance, formatTimeRange } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 
 const PMMapView = () => {
@@ -96,7 +96,7 @@ const PMMapView = () => {
 
                   <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
                     <span>{formatDate(ride.scheduledDate)}</span>
-                    <span>{formatTime(ride.scheduledTime)}</span>
+                    <span>{formatTimeRange(ride)}</span>
                   </div>
                 </motion.button>
               ))
@@ -131,7 +131,7 @@ const PMMapView = () => {
                 <div>
                   <h3 className="font-semibold text-gray-900">Ride #{selectedRide.rideId}</h3>
                   <p className="text-sm text-gray-500">
-                    {selectedRide.requester?.name} • {formatDate(selectedRide.scheduledDate)} at {formatTime(selectedRide.scheduledTime)}
+                    {selectedRide.requester?.name} • {formatDate(selectedRide.scheduledDate)} at {formatTimeRange(selectedRide)}
                   </p>
                 </div>
                 <div className="text-right">

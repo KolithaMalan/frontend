@@ -1,375 +1,236 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import {
-  FiUser,
-  FiTruck,
-  FiCheck,
-  FiAlertCircle,
-  FiMapPin,
-  FiNavigation,
-  FiCalendar,
-  FiClock,
-} from 'react-icons/fi';
+import { useCallback, useEffect, useState } from 'react';
+import { FiUser, FiTruck, FiCheck, FiAlertCircle, FiMapPin, FiNavigation, FiCalendar, FiClock, FiRefreshCw } from 'react-icons/fi';
 import Modal from '../common/Modal';
 import { ridesAPI } from '../../services/api';
-import { formatDate, formatTime, formatDistance, formatAddress } from '../../utils/formatters';
+import { formatDate, formatTimeRange, formatDistance, formatAddress, formatClock } from '../../utils/formatters';
 import { RIDE_TYPE_LABELS } from '../../utils/constants';
 import toast from 'react-hot-toast';
 
+const busyLabel = (item) => (item.reason === 'maintenance' ? 'Maintenance' : 'Busy');
+const busyDetail = (item) =>
+  item.conflict ? `Booked #${item.conflict.rideId}, ${formatClock(item.conflict.start)}–${formatClock(item.conflict.end)}` : null;
+
+/** One selectable vehicle or driver. Busy ones are disabled and say why. */
+const Choice = ({ selected, item, icon: Icon, title, subtitle, onSelect, isCurrent }) => {
+  const disabled = !item.isAvailable;
+  return (
+    <button
+      type="button"
+      onClick={() => !disabled && onSelect(item._id)}
+      disabled={disabled}
+      aria-pressed={selected}
+      className={`choice ${selected ? 'choice-selected' : ''}`}
+    >
+      <span className={`choice-main w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${selected ? 'bg-primary-500 text-white' : 'bg-gray-100 text-gray-500'}`}>
+        {selected ? <FiCheck className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
+      </span>
+      <span className="choice-main flex-1 min-w-0">
+        <span className="block text-sm font-semibold text-gray-900 truncate">{title}</span>
+        <span className={`block text-xs truncate ${disabled && item.conflict ? 'text-red-600' : 'text-muted'}`}>
+          {disabled ? busyDetail(item) || subtitle : subtitle}
+        </span>
+      </span>
+      {disabled ? (
+        <span className="badge badge-danger flex-shrink-0">{busyLabel(item)}</span>
+      ) : isCurrent ? (
+        <span className="badge badge-gray flex-shrink-0">Current</span>
+      ) : (
+        <span className="badge badge-success flex-shrink-0">Free</span>
+      )}
+    </button>
+  );
+};
+
 const AssignmentForm = ({ ride, isOpen, onClose, onSuccess, isReassign = false }) => {
-  const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [drivers, setDrivers] = useState([]);
   const [vehicles, setVehicles] = useState([]);
   const [selectedDriver, setSelectedDriver] = useState('');
   const [selectedVehicle, setSelectedVehicle] = useState('');
-  const [errors, setErrors] = useState({});
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (isOpen && ride) {
-      fetchAvailableResources();
-    }
-  }, [isOpen, ride]);
+  const currentDriverId = ride?.assignedDriver?._id || ride?.assignedDriver || '';
+  const currentVehicleId = ride?.assignedVehicle?._id || ride?.assignedVehicle || '';
 
-  const fetchAvailableResources = async () => {
+  const loadAvailability = useCallback(async () => {
+    if (!ride) return;
     setLoadingData(true);
+    setError('');
     try {
-      const dateStr = new Date(ride.scheduledDate).toISOString().split('T')[0];
-      
-      // Fetch available drivers and vehicles for the specific date/time
-      const [driversRes, vehiclesRes] = await Promise.all([
-        ridesAPI.getAvailableDrivers({ 
-          date: dateStr, 
-          time: ride.scheduledTime,
-          excludeRideId: isReassign ? ride._id : undefined
-        }),
-        ridesAPI.getAvailableVehicles({ 
-          date: dateStr, 
-          time: ride.scheduledTime,
-          excludeRideId: isReassign ? ride._id : undefined
-        }),
-      ]);
-
-      setDrivers(driversRes.data.drivers);
-      setVehicles(vehiclesRes.data.vehicles);
-
-      // Pre-select current assignment if reassigning
-      if (isReassign && ride.assignedDriver) {
-        setSelectedDriver(ride.assignedDriver._id || ride.assignedDriver);
-      }
-      if (isReassign && ride.assignedVehicle) {
-        setSelectedVehicle(ride.assignedVehicle._id || ride.assignedVehicle);
-      }
-    } catch (error) {
-      console.error('Failed to fetch resources:', error);
-      toast.error('Failed to load available drivers and vehicles');
+      // The backend uses this ride's own start and end time and ignores the ride itself
+      const res = await ridesAPI.getAvailability({ rideId: ride._id });
+      setDrivers(res.data.drivers || []);
+      setVehicles(res.data.vehicles || []);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not load availability. Please try again.');
     } finally {
       setLoadingData(false);
     }
-  };
+  }, [ride]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    // Validation
-    const newErrors = {};
-    if (!selectedDriver) {
-      newErrors.driver = 'Please select a driver';
+  useEffect(() => {
+    if (isOpen && ride) {
+      setSelectedDriver(isReassign ? String(currentDriverId) : '');
+      setSelectedVehicle(isReassign ? String(currentVehicleId) : '');
+      loadAvailability();
     }
-    if (!selectedVehicle) {
-      newErrors.vehicle = 'Please select a vehicle';
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const data = {
-        driverId: selectedDriver,
-        vehicleId: selectedVehicle,
-      };
-
-      if (isReassign) {
-        await ridesAPI.reassign(ride._id, data);
-        toast.success('Ride reassigned successfully! All parties have been notified.');
-      } else {
-        await ridesAPI.assign(ride._id, data);
-        toast.success('Driver and vehicle assigned successfully!');
-      }
-
-      onSuccess?.();
-      handleClose();
-    } catch (error) {
-      const message = error.response?.data?.message || 'Failed to assign ride';
-      toast.error(message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [isOpen, ride, isReassign, currentDriverId, currentVehicleId, loadAvailability]);
 
   const handleClose = () => {
     setSelectedDriver('');
     setSelectedVehicle('');
-    setErrors({});
+    setError('');
     onClose();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedDriver || !selectedVehicle) {
+      setError('Choose both a vehicle and a driver.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const data = { driverId: selectedDriver, vehicleId: selectedVehicle };
+      if (isReassign) {
+        await ridesAPI.reassign(ride._id, data);
+        toast.success(`Ride #${ride.rideId} reassigned. Everyone involved has been notified.`);
+      } else {
+        await ridesAPI.assign(ride._id, data);
+        toast.success(`Ride #${ride.rideId} assigned`);
+      }
+      onSuccess?.();
+      handleClose();
+    } catch (err) {
+      // 409 = someone booked this car/driver for an overlapping time meanwhile
+      const message = err.response?.data?.message || 'Could not save the assignment.';
+      setError(message);
+      if (err.response?.status === 409) loadAvailability();
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!ride) return null;
 
+  const freeVehicles = vehicles.filter((v) => v.isAvailable).length;
+  const freeDrivers = drivers.filter((d) => d.isAvailable).length;
+
   return (
-    <Modal 
-      isOpen={isOpen} 
-      onClose={handleClose} 
-      title={isReassign ? 'Reassign Driver & Vehicle' : 'Assign Driver & Vehicle'} 
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={isReassign ? `Reassign ride #${ride.rideId}` : `Assign ride #${ride.rideId}`}
+      subtitle="Busy vehicles and drivers are already booked for an overlapping time."
       size="lg"
     >
-      <div className="p-6">
-        {/* Ride Summary */}
-        <div className="bg-gray-50 rounded-xl p-4 mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <span className="font-semibold text-gray-900">Ride #{ride.rideId}</span>
-              <span className="ml-2 px-2 py-0.5 bg-gray-200 text-gray-600 text-xs rounded-full">
-                {RIDE_TYPE_LABELS[ride.rideType]}
-              </span>
-            </div>
-            <span className="text-lg font-bold text-gray-900">
-              {formatDistance(ride.calculatedDistance)}
+      <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-6">
+        {/* Ride summary */}
+        <div className="rounded-xl border border-default bg-surface-muted p-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-gray-900">
+              <FiCalendar className="w-4 h-4 text-accent" /> {formatDate(ride.scheduledDate, 'EEE, d MMM yyyy')}
             </span>
+            <span className="inline-flex items-center gap-1.5 font-semibold text-gray-900">
+              <FiClock className="w-4 h-4 text-accent" /> {formatTimeRange(ride)}
+            </span>
+            <span className="text-muted">{RIDE_TYPE_LABELS[ride.rideType]} · {formatDistance(ride.calculatedDistance)}</span>
           </div>
-
-          {/* Requester */}
-          <div className="flex items-center gap-2 mb-3 pb-3 border-b border-gray-200">
-            <FiUser className="w-4 h-4 text-gray-400" />
-            <span className="text-sm text-gray-600">Requester:</span>
-            <span className="text-sm font-medium text-gray-900">{ride.requester?.name}</span>
-            <span className="text-sm text-gray-500">({ride.requester?.email})</span>
+          <div className="grid sm:grid-cols-2 gap-2 text-sm">
+            <p className="flex gap-2 min-w-0"><FiMapPin className="w-4 h-4 mt-0.5 text-green-600 flex-shrink-0" /><span className="truncate text-gray-700">{formatAddress(ride.pickupLocation?.address, 60)}</span></p>
+            <p className="flex gap-2 min-w-0"><FiNavigation className="w-4 h-4 mt-0.5 text-red-500 flex-shrink-0" /><span className="truncate text-gray-700">{formatAddress(ride.destinationLocation?.address, 60)}</span></p>
           </div>
-
-          {/* Locations */}
-          <div className="space-y-2 text-sm mb-3">
-            <div className="flex items-start gap-2">
-              <FiMapPin className="w-4 h-4 text-green-500 mt-0.5" />
-              <div>
-                <span className="text-xs text-gray-500">From:</span>
-                <p className="text-gray-700">{formatAddress(ride.pickupLocation?.address, 60)}</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2">
-              <FiNavigation className="w-4 h-4 text-red-500 mt-0.5" />
-              <div>
-                <span className="text-xs text-gray-500">To:</span>
-                <p className="text-gray-700">{formatAddress(ride.destinationLocation?.address, 60)}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Schedule */}
-          <div className="flex items-center gap-4 pt-3 border-t border-gray-200">
-            <div className="flex items-center gap-2">
-              <FiCalendar className="w-4 h-4 text-gray-400" />
-              <span className="text-sm font-medium text-gray-900">{formatDate(ride.scheduledDate)}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <FiClock className="w-4 h-4 text-gray-400" />
-              <span className="text-sm font-medium text-gray-900">{formatTime(ride.scheduledTime)}</span>
-            </div>
-          </div>
+          <p className="text-xs text-muted">Requested by <span className="font-medium text-gray-700">{ride.requester?.name}</span></p>
         </div>
 
-        {/* Current Assignment (for reassign) */}
-        {isReassign && ride.assignedDriver && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-            <p className="text-sm font-medium text-amber-800 mb-2">Current Assignment</p>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <FiUser className="w-4 h-4 text-amber-600" />
-                <span className="text-sm text-amber-900">{ride.assignedDriver.name}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <FiTruck className="w-4 h-4 text-amber-600" />
-                <span className="text-sm text-amber-900">{ride.assignedVehicle?.vehicleNumber}</span>
-              </div>
-            </div>
-          </div>
-        )}
-
         {loadingData ? (
-          <div className="flex items-center justify-center py-8">
-            <div className="w-8 h-8 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+          <div className="grid sm:grid-cols-2 gap-3" aria-busy="true">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-16" />)}
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
-            {/* Driver Selection */}
-            <div className="mb-6">
-              <label className="label">
-                Select Driver <span className="text-red-500">*</span>
-              </label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {drivers.map((driver) => (
-                  <button
-                    key={driver._id}
-                    type="button"
-                    onClick={() => {
-                      if (driver.isAvailable) {
-                        setSelectedDriver(driver._id);
-                        setErrors({ ...errors, driver: '' });
-                      }
-                    }}
-                    disabled={!driver.isAvailable}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
-                      selectedDriver === driver._id
-                        ? 'border-primary-500 bg-primary-50'
-                        : driver.isAvailable
-                        ? 'border-gray-200 hover:border-gray-300'
-                        : 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        selectedDriver === driver._id
-                          ? 'bg-primary-100 text-primary-600'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}>
-                        <FiUser className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-gray-900">{driver.name}</p>
-                        <p className="text-sm text-gray-500">{driver.phone}</p>
-                      </div>
-                      {selectedDriver === driver._id && (
-                        <FiCheck className="w-5 h-5 text-primary-600" />
-                      )}
-                      {!driver.isAvailable && (
-                        <span className="text-xs text-red-500">Busy</span>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-              {errors.driver && (
-                <p className="mt-2 text-sm text-red-500 flex items-center gap-1">
-                  <FiAlertCircle className="w-4 h-4" />
-                  {errors.driver}
-                </p>
-              )}
-              {drivers.length === 0 && (
-                <p className="mt-2 text-sm text-amber-600">
-                  No drivers available for this date/time
-                </p>
-              )}
-            </div>
-
-            {/* Vehicle Selection */}
-            <div className="mb-6">
-              <label className="label">
-                Select Vehicle <span className="text-red-500">*</span>
-              </label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {vehicles.map((vehicle) => (
-                  <button
-                    key={vehicle._id}
-                    type="button"
-                    onClick={() => {
-                      if (vehicle.isAvailable) {
-                        setSelectedVehicle(vehicle._id);
-                        setErrors({ ...errors, vehicle: '' });
-                      }
-                    }}
-                    disabled={!vehicle.isAvailable}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
-                      selectedVehicle === vehicle._id
-                        ? 'border-primary-500 bg-primary-50'
-                        : vehicle.isAvailable
-                        ? 'border-gray-200 hover:border-gray-300'
-                        : 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        selectedVehicle === vehicle._id
-                          ? 'bg-primary-100 text-primary-600'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}>
-                        <FiTruck className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-gray-900">{vehicle.vehicleNumber}</p>
-                        <p className="text-sm text-gray-500">{vehicle.type}</p>
-                      </div>
-                      {selectedVehicle === vehicle._id && (
-                        <FiCheck className="w-5 h-5 text-primary-600" />
-                      )}
-                      {!vehicle.isAvailable && (
-                        <span className="text-xs text-red-500">
-                          {vehicle.status === 'maintenance' ? 'Maintenance' : 'Busy'}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-              {errors.vehicle && (
-                <p className="mt-2 text-sm text-red-500 flex items-center gap-1">
-                  <FiAlertCircle className="w-4 h-4" />
-                  {errors.vehicle}
-                </p>
-              )}
-              {vehicles.length === 0 && (
-                <p className="mt-2 text-sm text-amber-600">
-                  No vehicles available for this date/time
-                </p>
-              )}
-            </div>
-
-            {/* Warning for reassign */}
-            {isReassign && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-                <div className="flex items-start gap-3">
-                  <FiAlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-medium text-amber-800">Important</p>
-                    <p className="text-sm text-amber-700">
-                      Reassigning this ride will notify the requester, new driver, and the previously assigned driver.
-                    </p>
-                  </div>
+          <>
+            <fieldset>
+              <legend className="flex items-center justify-between w-full mb-2">
+                <span className="label !mb-0">Vehicle <span className="text-red-500">*</span></span>
+                <span className="text-xs text-muted">{freeVehicles} of {vehicles.length} free</span>
+              </legend>
+              {vehicles.length === 0 ? (
+                <p className="text-sm text-muted">No vehicles found. Add one in the Vehicles tab.</p>
+              ) : (
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {vehicles.map((v) => (
+                    <Choice
+                      key={v._id}
+                      item={v}
+                      icon={FiTruck}
+                      title={v.vehicleNumber}
+                      subtitle={v.type}
+                      selected={selectedVehicle === String(v._id)}
+                      isCurrent={isReassign && String(v._id) === String(currentVehicleId)}
+                      onSelect={(id) => { setSelectedVehicle(String(id)); setError(''); }}
+                    />
+                  ))}
                 </div>
-              </div>
-            )}
+              )}
+            </fieldset>
 
-            {/* Actions */}
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={handleClose}
-                className="btn btn-outline flex-1"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={loading || !selectedDriver || !selectedVehicle}
-                className={`flex-1 ${isReassign ? 'btn btn-warning' : 'btn btn-primary'}`}
-              >
-                {loading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                    {isReassign ? 'Reassigning...' : 'Assigning...'}
-                  </span>
-                ) : (
-                  <>
-                    <FiCheck className="w-5 h-5 mr-2" />
-                    {isReassign ? 'Reassign' : 'Assign'}
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+            <fieldset>
+              <legend className="flex items-center justify-between w-full mb-2">
+                <span className="label !mb-0">Driver <span className="text-red-500">*</span></span>
+                <span className="text-xs text-muted">{freeDrivers} of {drivers.length} free</span>
+              </legend>
+              {drivers.length === 0 ? (
+                <p className="text-sm text-muted">No drivers found. Add one in the Drivers tab.</p>
+              ) : (
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {drivers.map((d) => (
+                    <Choice
+                      key={d._id}
+                      item={d}
+                      icon={FiUser}
+                      title={d.name}
+                      subtitle={d.phone}
+                      selected={selectedDriver === String(d._id)}
+                      isCurrent={isReassign && String(d._id) === String(currentDriverId)}
+                      onSelect={(id) => { setSelectedDriver(String(id)); setError(''); }}
+                    />
+                  ))}
+                </div>
+              )}
+            </fieldset>
+          </>
         )}
-      </div>
+
+        {error && (
+          <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <FiAlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <span className="flex-1">{error}</span>
+            {!loadingData && (
+              <button type="button" onClick={loadAvailability} className="inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline">
+                <FiRefreshCw className="w-3.5 h-3.5" /> Refresh
+              </button>
+            )}
+          </div>
+        )}
+
+        {isReassign && (
+          <p className="text-xs text-muted">The requester and both drivers are notified when you reassign.</p>
+        )}
+
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <button type="button" onClick={handleClose} className="btn btn-outline">Cancel</button>
+          <button type="submit" disabled={saving || loadingData || !selectedDriver || !selectedVehicle} className="btn btn-primary">
+            {saving ? (
+              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <FiCheck className="w-4 h-4" />
+            )}
+            {saving ? 'Saving...' : isReassign ? 'Save reassignment' : 'Assign vehicle & driver'}
+          </button>
+        </div>
+      </form>
     </Modal>
   );
 };

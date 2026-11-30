@@ -1,56 +1,82 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  FiBell,
-  FiChevronDown,
-  FiUser,
-  FiSettings,
-  FiLogOut,
-  FiMenu,
-} from 'react-icons/fi';
+import { FiBell, FiChevronDown, FiUser, FiSettings, FiLogOut, FiMenu } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { notificationsAPI } from '../../services/api';
 import { getInitials } from '../../utils/helpers';
 import { ROLE_LABELS } from '../../utils/constants';
-import { getRoleBadgeColor } from '../../utils/formatters';
+import { formatRelativeTime } from '../../utils/formatters';
+import ThemeToggle from './ThemeToggle';
+
+const useClickOutside = (ref, onOutside, active) => {
+  useEffect(() => {
+    if (!active) return undefined;
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) onOutside();
+    };
+    const onKey = (e) => e.key === 'Escape' && onOutside();
+    document.addEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [ref, onOutside, active]);
+};
+
+const greeting = () => {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+};
 
 const Navbar = ({ onMenuClick }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+
+  const menuRef = useRef(null);
+  const bellRef = useRef(null);
+  const closeMenu = useCallback(() => setShowMenu(false), []);
+  const closeBell = useCallback(() => setShowNotifications(false), []);
+  useClickOutside(menuRef, closeMenu, showMenu);
+  useClickOutside(bellRef, closeBell, showNotifications);
+
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const response = await notificationsAPI.getUnreadCount();
+      setUnreadCount(response.data.unreadCount || 0);
+    } catch {
+      /* non-critical */
+    }
+  }, []);
 
   useEffect(() => {
     fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 30000); // Refresh every 30s
+    const interval = setInterval(fetchUnreadCount, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchUnreadCount]);
 
-  const fetchUnreadCount = async () => {
-    try {
-      const response = await notificationsAPI.getUnreadCount();
-      setUnreadCount(response.data.unreadCount);
-    } catch (error) {
-      console.error('Failed to fetch notification count');
-    }
-  };
-
-  const fetchNotifications = async () => {
-    try {
-      const response = await notificationsAPI.getAll({ limit: 5, unreadOnly: true });
-      setNotifications(response.data.notifications);
-    } catch (error) {
-      console.error('Failed to fetch notifications');
-    }
-  };
-
-  const handleNotificationClick = async () => {
-    setShowNotifications(!showNotifications);
-    if (!showNotifications) {
-      await fetchNotifications();
+  const toggleNotifications = async () => {
+    const next = !showNotifications;
+    setShowNotifications(next);
+    setShowMenu(false);
+    if (next) {
+      setLoadingNotifications(true);
+      try {
+        const response = await notificationsAPI.getAll({ limit: 5, unreadOnly: true });
+        setNotifications(response.data.notifications || []);
+      } catch {
+        setNotifications([]);
+      } finally {
+        setLoadingNotifications(false);
+      }
     }
   };
 
@@ -59,52 +85,45 @@ const Navbar = ({ onMenuClick }) => {
     navigate('/login');
   };
 
-  const getRoleGradient = (role) => {
-    const gradients = {
-      user: 'from-blue-500 to-blue-700',
-      driver: 'from-purple-500 to-purple-700',
-      admin: 'from-green-500 to-green-700',
-      project_manager: 'from-amber-500 to-amber-700',
-    };
-    return gradients[role] || gradients.user;
-  };
+  const firstName = user?.name?.split(' ')[0] || '';
 
   return (
-    <nav className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-40">
-      <div className="flex items-center justify-between">
-        {/* Left side */}
-        <div className="flex items-center gap-4">
+    <header className="sticky top-0 z-30 h-16 border-b border-default glass">
+      <div className="h-full flex items-center justify-between gap-3 px-4 md:px-6 lg:px-8">
+        <div className="flex items-center gap-3 min-w-0">
           <button
+            type="button"
             onClick={onMenuClick}
-            className="lg:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg"
+            aria-label="Open navigation"
+            className="btn btn-ghost btn-icon lg:hidden -ml-2"
           >
-            <FiMenu className="w-6 h-6" />
+            <FiMenu className="w-5 h-5" />
           </button>
-          <div className="hidden sm:block">
-            <h1 className="text-lg font-semibold text-gray-800">
-              Welcome back, <span className="text-primary-600">{user?.name?.split(' ')[0]}</span>
-            </h1>
-            <p className="text-sm text-gray-500">Have a productive day!</p>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-900 truncate">
+              {greeting()}, {firstName}
+            </p>
+            <p className="hidden sm:block text-xs text-muted truncate">
+              {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+            </p>
           </div>
         </div>
 
-        {/* Right side */}
-        <div className="flex items-center gap-3">
-          {/* Online Status */}
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-green-50 rounded-full">
-            <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-            <span className="text-sm text-green-700 font-medium">Online</span>
-          </div>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
 
           {/* Notifications */}
-          <div className="relative">
+          <div className="relative" ref={bellRef}>
             <button
-              onClick={handleNotificationClick}
-              className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg"
+              type="button"
+              onClick={toggleNotifications}
+              aria-label={`Notifications${unreadCount ? ` (${unreadCount} unread)` : ''}`}
+              aria-expanded={showNotifications}
+              className="btn btn-ghost btn-icon relative"
             >
-              <FiBell className="w-6 h-6" />
+              <FiBell className="w-[18px] h-[18px]" />
               {unreadCount > 0 && (
-                <span className="absolute top-0 right-0 w-5 h-5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                <span className="absolute top-1 right-1 min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-red-500 text-white text-[0.65rem] font-bold leading-[1.05rem] text-center">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -113,118 +132,94 @@ const Navbar = ({ onMenuClick }) => {
             <AnimatePresence>
               {showNotifications && (
                 <motion.div
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                  className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden"
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] bg-surface border border-default rounded-xl overflow-hidden"
+                  style={{ boxShadow: 'var(--shadow-pop)' }}
                 >
-                  <div className="p-4 border-b border-gray-100">
-                    <h3 className="font-semibold text-gray-900">Notifications</h3>
+                  <div className="px-4 py-3 border-b border-default flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-gray-900">Notifications</h3>
+                    {unreadCount > 0 && <span className="badge badge-accent">{unreadCount} new</span>}
                   </div>
-                  <div className="max-h-64 overflow-y-auto">
-                    {notifications.length > 0 ? (
-                      notifications.map((notif) => (
-                        <div
-                          key={notif._id}
-                          className="p-4 border-b border-gray-50 hover:bg-gray-50 cursor-pointer"
-                        >
-                          <p className="text-sm font-medium text-gray-900">{notif.title}</p>
-                          <p className="text-xs text-gray-500 mt-1">{notif.message}</p>
+                  <div className="max-h-80 overflow-y-auto">
+                    {loadingNotifications ? (
+                      <div className="p-4 space-y-3">
+                        <div className="skeleton h-3 w-2/3" />
+                        <div className="skeleton h-3 w-1/2" />
+                      </div>
+                    ) : notifications.length > 0 ? (
+                      notifications.map((n) => (
+                        <div key={n._id} className="px-4 py-3 border-b border-default last:border-0 hover:bg-surface-muted">
+                          <p className="text-sm font-semibold text-gray-900">{n.title}</p>
+                          <p className="text-xs text-muted mt-0.5 line-clamp-2">{n.message}</p>
+                          <p className="text-[0.7rem] text-subtle mt-1">{formatRelativeTime(n.createdAt)}</p>
                         </div>
                       ))
                     ) : (
-                      <div className="p-4 text-center text-gray-500 text-sm">
-                        No new notifications
-                      </div>
+                      <p className="px-4 py-8 text-center text-sm text-muted">You&apos;re all caught up.</p>
                     )}
                   </div>
                   <Link
-  to="/alerts"
-  className="block p-3 text-center text-sm text-primary-600 hover:bg-gray-50 font-medium"
->
-  View all notifications
-</Link>
+                    to="/alerts"
+                    onClick={closeBell}
+                    className="block px-4 py-3 text-center text-sm font-semibold text-accent border-t border-default hover:bg-surface-muted"
+                  >
+                    View all notifications
+                  </Link>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* User Dropdown */}
-          <div className="relative">
+          {/* Account menu */}
+          <div className="relative" ref={menuRef}>
             <button
-              onClick={() => setShowDropdown(!showDropdown)}
-              className="flex items-center gap-3 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              type="button"
+              onClick={() => {
+                setShowMenu((v) => !v);
+                setShowNotifications(false);
+              }}
+              aria-expanded={showMenu}
+              aria-haspopup="menu"
+              className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl hover:bg-surface-muted transition-colors"
             >
-              <div
-                className={`w-10 h-10 rounded-full bg-gradient-to-br ${getRoleGradient(
-                  user?.role
-                )} flex items-center justify-center text-white font-semibold`}
-              >
+              <span className="w-9 h-9 rounded-full bg-primary-500 text-white text-sm font-bold flex items-center justify-center">
                 {getInitials(user?.name)}
-              </div>
-              <div className="hidden md:block text-left">
-                <p className="text-sm font-medium text-gray-900">{user?.name}</p>
-                <p className="text-xs text-gray-500">{user?.email}</p>
-              </div>
-              <FiChevronDown className="w-4 h-4 text-gray-400 hidden md:block" />
+              </span>
+              <span className="hidden md:block text-left">
+                <span className="block text-sm font-semibold text-gray-900 leading-tight">{user?.name}</span>
+                <span className="block text-xs text-muted leading-tight">{ROLE_LABELS[user?.role]}</span>
+              </span>
+              <FiChevronDown className="hidden md:block w-4 h-4 text-subtle" />
             </button>
 
             <AnimatePresence>
-              {showDropdown && (
+              {showMenu && (
                 <motion.div
-                  initial={{ opacity: 0, y: 10 }}
+                  role="menu"
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                  className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden"
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 mt-2 w-64 bg-surface border border-default rounded-xl overflow-hidden"
+                  style={{ boxShadow: 'var(--shadow-pop)' }}
                 >
-                  {/* User Info */}
-                  <div className="p-4 border-b border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-12 h-12 rounded-full bg-gradient-to-br ${getRoleGradient(
-                          user?.role
-                        )} flex items-center justify-center text-white font-semibold text-lg`}
-                      >
-                        {getInitials(user?.name)}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-gray-900">{user?.name}</p>
-                        <span
-                          className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${getRoleBadgeColor(
-                            user?.role
-                          )}`}
-                        >
-                          {ROLE_LABELS[user?.role]}
-                        </span>
-                      </div>
-                    </div>
+                  <div className="px-4 py-3 border-b border-default">
+                    <p className="text-sm font-semibold text-gray-900 truncate">{user?.name}</p>
+                    <p className="text-xs text-muted truncate">{user?.email}</p>
                   </div>
-
-                  {/* Menu Items */}
-                  <div className="py-2">
-                    <Link
-                      to="/profile"
-                      className="flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-gray-50"
-                      onClick={() => setShowDropdown(false)}
-                    >
-                      <FiUser className="w-5 h-5" />
-                      <span>My Profile</span>
+                  <div className="p-1.5">
+                    <Link to="/profile" role="menuitem" onClick={closeMenu} className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-surface-muted">
+                      <FiUser className="w-4 h-4" /> My profile
                     </Link>
-                    <Link
-                      to="/settings"
-                      className="flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-gray-50"
-                      onClick={() => setShowDropdown(false)}
-                    >
-                      <FiSettings className="w-5 h-5" />
-                      <span>Settings</span>
+                    <Link to="/settings" role="menuitem" onClick={closeMenu} className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-surface-muted">
+                      <FiSettings className="w-4 h-4" /> Settings
                     </Link>
-                    <hr className="my-2" />
-                    <button
-                      onClick={handleLogout}
-                      className="flex items-center gap-3 px-4 py-2.5 text-red-600 hover:bg-red-50 w-full"
-                    >
-                      <FiLogOut className="w-5 h-5" />
-                      <span>Sign Out</span>
+                    <div className="my-1.5 border-t border-default" />
+                    <button type="button" role="menuitem" onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50">
+                      <FiLogOut className="w-4 h-4" /> Sign out
                     </button>
                   </div>
                 </motion.div>
@@ -233,18 +228,7 @@ const Navbar = ({ onMenuClick }) => {
           </div>
         </div>
       </div>
-
-      {/* Click outside to close dropdowns */}
-      {(showDropdown || showNotifications) && (
-        <div
-          className="fixed inset-0 z-[-1]"
-          onClick={() => {
-            setShowDropdown(false);
-            setShowNotifications(false);
-          }}
-        />
-      )}
-    </nav>
+    </header>
   );
 };
 

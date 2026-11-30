@@ -17,7 +17,7 @@ import Loader from '../../common/Loader';
 import EmptyState from '../../common/EmptyState';
 import StatusBadge from '../../common/StatusBadge';
 import RideDetails from '../../rides/RideDetails';
-import { formatDate, formatTime, formatDistance, formatAddress } from '../../../utils/formatters';
+import { formatDate, formatTime, formatDistance, formatAddress, formatTimeRange } from '../../../utils/formatters';
 import { generateRideHistoryPDF } from '../../../utils/pdfGenerator';
 import { RIDE_STATUS_LABELS } from '../../../utils/constants';
 import toast from 'react-hot-toast';
@@ -300,7 +300,7 @@ const HistoryTab = () => {
                     <td>
                       <div>
                         <p className="text-sm text-gray-900">{formatDate(ride.scheduledDate)}</p>
-                        <p className="text-sm text-gray-500">{formatTime(ride.scheduledTime)}</p>
+                        <p className="text-sm text-gray-500">{formatTimeRange(ride)}</p>
                       </div>
                     </td>
                     <td>

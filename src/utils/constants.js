@@ -15,9 +15,9 @@ export const RIDE_STATUS = {
 // Ride Status Labels
 export const RIDE_STATUS_LABELS = {
   [RIDE_STATUS.PENDING]: 'Pending',
-  [RIDE_STATUS.AWAITING_PM]: 'Awaiting PM Approval',
-  [RIDE_STATUS.AWAITING_ADMIN]: 'Awaiting Admin Approval',
-  [RIDE_STATUS.PM_APPROVED]: 'PM Approved',
+  [RIDE_STATUS.AWAITING_PM]: 'Pending PM',
+  [RIDE_STATUS.AWAITING_ADMIN]: 'Pending',
+  [RIDE_STATUS.PM_APPROVED]: 'Approved',
   [RIDE_STATUS.APPROVED]: 'Approved',
   [RIDE_STATUS.ASSIGNED]: 'Assigned',
   [RIDE_STATUS.IN_PROGRESS]: 'In Progress',
@@ -73,26 +73,38 @@ export const VEHICLE_TYPE_OPTIONS = [
 ];
 
 // User Roles
+// Drivers are a bookable resource (Drivers tab), not a login role.
 export const ROLES = {
   USER: 'user',
-  DRIVER: 'driver',
   ADMIN: 'admin',
   PROJECT_MANAGER: 'project_manager',
 };
 
+// Role hierarchy: Project Manager > Administrator > Requestor
+export const ROLE_LEVELS = {
+  [ROLES.USER]: 1,
+  [ROLES.ADMIN]: 2,
+  [ROLES.PROJECT_MANAGER]: 3,
+};
+
+/** true when `role` is `minimumRole` or higher */
+export const hasRoleAtLeast = (role, minimumRole) =>
+  (ROLE_LEVELS[role] || 0) >= (ROLE_LEVELS[minimumRole] || Infinity);
+
 export const ROLE_LABELS = {
-  [ROLES.USER]: 'User',
-  [ROLES.DRIVER]: 'Driver',
+  [ROLES.USER]: 'Requestor',
   [ROLES.ADMIN]: 'Administrator',
   [ROLES.PROJECT_MANAGER]: 'Project Manager',
 };
 
 export const ROLE_COLORS = {
   [ROLES.USER]: 'blue',
-  [ROLES.DRIVER]: 'purple',
   [ROLES.ADMIN]: 'green',
   [ROLES.PROJECT_MANAGER]: 'amber',
 };
+
+// Requests older than this are hidden from Admin / PM dashboards (never deleted)
+export const DASHBOARD_VISIBLE_DAYS = 30;
 
 // Vehicle Status
 export const VEHICLE_STATUS = {
@@ -111,25 +123,6 @@ export const VEHICLE_STATUS_COLORS = {
   [VEHICLE_STATUS.AVAILABLE]: 'success',
   [VEHICLE_STATUS.BUSY]: 'warning',
   [VEHICLE_STATUS.MAINTENANCE]: 'danger',
-};
-
-// Driver Status
-export const DRIVER_STATUS = {
-  AVAILABLE: 'available',
-  BUSY: 'busy',
-  OFFLINE: 'offline',
-};
-
-export const DRIVER_STATUS_LABELS = {
-  [DRIVER_STATUS.AVAILABLE]: 'Available',
-  [DRIVER_STATUS.BUSY]: 'Busy',
-  [DRIVER_STATUS.OFFLINE]: 'Offline',
-};
-
-export const DRIVER_STATUS_COLORS = {
-  [DRIVER_STATUS.AVAILABLE]: 'success',
-  [DRIVER_STATUS.BUSY]: 'warning',
-  [DRIVER_STATUS.OFFLINE]: 'gray',
 };
 
 // ❌ REMOVED: Duplicate VEHICLE_TYPES array
@@ -155,11 +148,6 @@ export const NAV_ITEMS = {
     { path: '/my-rides', label: 'My Rides', icon: 'car' },
     { path: '/request-ride', label: 'Request Ride', icon: 'plus' },
   ],
-  [ROLES.DRIVER]: [
-    { path: '/dashboard', label: 'Dashboard', icon: 'home' },
-    { path: '/assigned-rides', label: 'Assigned Rides', icon: 'clipboard' },
-    { path: '/daily-rides', label: 'My Daily Rides', icon: 'calendar' },
-  ],
   [ROLES.ADMIN]: [
     { path: '/dashboard', label: 'Admin Panel', icon: 'dashboard' },
     { path: '/map-view', label: 'Map View', icon: 'map' },
@@ -175,6 +163,7 @@ export const ADMIN_TABS = [
   { id: 'rides', label: 'Ride Management' },
   { id: 'tracking', label: 'Live Tracking' },
   { id: 'users', label: 'User Management' },
+  { id: 'drivers', label: 'Drivers' },
   { id: 'vehicles', label: 'Vehicle Management' },
   { id: 'mileage', label: 'Vehicle Mileage' },
   { id: 'history', label: 'History' },

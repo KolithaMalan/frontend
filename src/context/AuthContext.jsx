@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { authAPI } from '../services/api';
 import { storage } from '../utils/helpers';
 import toast from 'react-hot-toast';
+import { hasRoleAtLeast as checkRoleAtLeast } from '../utils/constants';
 
 const AuthContext = createContext(null);
 
@@ -158,8 +159,11 @@ export const AuthProvider = ({ children }) => {
   // Check if user is PM
   const isPM = () => hasRole('project_manager');
 
-  // Check if user is driver
-  const isDriver = () => hasRole('driver');
+  // Hierarchy check: Project Manager > Administrator > Requestor
+  const hasRoleAtLeast = (minimumRole) => checkRoleAtLeast(user?.role, minimumRole);
+
+  // Administrator or Project Manager
+  const isStaff = () => hasRoleAtLeast('admin');
 
   // Check if user is regular user
   const isUser = () => hasRole('user');
@@ -178,7 +182,8 @@ export const AuthProvider = ({ children }) => {
     hasRole,
     isAdmin,
     isPM,
-    isDriver,
+    hasRoleAtLeast,
+    isStaff,
     isUser,
   };
 

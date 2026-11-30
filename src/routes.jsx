@@ -16,10 +16,6 @@ import NotFound from './pages/NotFound';
 // User Pages
 import UserDashboard from './pages/user/UserDashboard';
 
-// Driver Pages
-import DriverDashboard from './pages/driver/DriverDashboard';
-import DailyRides from './pages/driver/DailyRides';
-
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
 
@@ -48,8 +44,6 @@ const DashboardRedirect = () => {
       return <Navigate to="/admin" replace />;
     case ROLES.PROJECT_MANAGER:
       return <Navigate to="/pm" replace />;
-    case ROLES.DRIVER:
-      return <Navigate to="/driver" replace />;
     case ROLES.USER:
     default:
       return <Navigate to="/user" replace />;
@@ -118,34 +112,11 @@ const router = createBrowserRouter([
     ],
   },
 
-  // ✅ Driver Dashboard with error boundary
-  {
-    path: '/driver',
-    element: <DashboardLayout allowedRoles={[ROLES.DRIVER]} />,
-    errorElement: <ErrorFallback />,
-    children: [
-      { 
-        index: true, 
-        element: <DriverDashboard />,
-        errorElement: <ErrorFallback />,
-      },
-      { 
-        path: 'daily', 
-        element: <DailyRides />,
-        errorElement: <ErrorFallback />,
-      },
-      { 
-        path: 'alerts', 
-        element: <Alerts />,
-        errorElement: <ErrorFallback />,
-      },
-    ],
-  },
-
   // ✅ Admin Dashboard with error boundary
   {
     path: '/admin',
-    element: <DashboardLayout allowedRoles={[ROLES.ADMIN]} />,
+    // The Project Manager ranks above the Administrator and can use everything here
+    element: <DashboardLayout allowedRoles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER]} />,
     errorElement: <ErrorFallback />,
     children: [
       { 
@@ -218,16 +189,17 @@ const router = createBrowserRouter([
     ],
   },
 
-  // ✅ Unauthorized with error boundary
+  // Signed in, but this page is for a different role
   {
     path: '/unauthorized',
     errorElement: <ErrorFallback />,
     element: (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">403</h1>
-          <p className="text-gray-600 mb-6">You don't have permission to access this page.</p>
-          <a href="/dashboard" className="btn btn-primary">Go to Dashboard</a>
+      <div className="min-h-screen flex items-center justify-center bg-app px-6">
+        <div className="text-center max-w-sm">
+          <p className="eyebrow">Error 403</p>
+          <h1 className="mt-2 text-2xl font-semibold text-gray-900">You don’t have access to this page</h1>
+          <p className="mt-2 text-sm text-muted">It’s available to a different role. Head back to your own dashboard.</p>
+          <a href="/dashboard" className="btn btn-primary mt-6">Go to my dashboard</a>
         </div>
       </div>
     ),

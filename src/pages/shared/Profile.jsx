@@ -92,16 +92,6 @@ const Profile = () => {
     }
   };
 
-  const getRoleGradient = (role) => {
-    const gradients = {
-      user: 'from-blue-500 to-blue-700',
-      driver: 'from-purple-500 to-purple-700',
-      admin: 'from-green-500 to-green-700',
-      project_manager: 'from-amber-500 to-amber-700',
-    };
-    return gradients[role] || gradients.user;
-  };
-
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Header */}
@@ -119,9 +109,7 @@ const Profile = () => {
         {/* Profile Header */}
         <div className="flex items-center gap-6 pb-6 border-b border-gray-100">
           <div
-            className={`w-24 h-24 rounded-2xl bg-gradient-to-br ${getRoleGradient(
-              user?.role
-            )} flex items-center justify-center text-white text-3xl font-bold shadow-lg`}
+            className="w-20 h-20 rounded-2xl bg-primary-500 flex items-center justify-center text-white text-2xl font-bold flex-shrink-0"
           >
             {getInitials(user?.name)}
           </div>
@@ -199,7 +187,7 @@ const Profile = () => {
               </div>
 
               <div className="flex gap-3 pt-4">
-                <button type="submit" disabled={loading} className="btn-primary">
+                <button type="submit" disabled={loading} className="btn btn-primary">
                   {loading ? (
                     <span className="flex items-center gap-2">
                       <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
@@ -328,7 +316,7 @@ const Profile = () => {
             </div>
 
             <div className="flex gap-3 pt-4">
-              <button type="submit" disabled={loading} className="btn-primary">
+              <button type="submit" disabled={loading} className="btn btn-primary">
                 {loading ? 'Updating...' : 'Update Password'}
               </button>
               <button

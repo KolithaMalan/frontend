@@ -1,70 +1,92 @@
-import React, { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiX } from 'react-icons/fi';
 
+const SIZES = {
+  sm: 'sm:max-w-md',
+  md: 'sm:max-w-lg',
+  lg: 'sm:max-w-2xl',
+  xl: 'sm:max-w-4xl',
+  full: 'sm:max-w-6xl',
+};
+
+/**
+ * Accessible modal. On phones it slides up as a bottom sheet; on larger
+ * screens it is a centred dialog. Escape and the backdrop close it.
+ */
 const Modal = ({
   isOpen,
   onClose,
   title,
+  subtitle,
   children,
+  footer,
   size = 'md',
   showCloseButton = true,
   closeOnOverlay = true,
 }) => {
-  // Close on escape key
+  const titleId = useId();
+  const panelRef = useRef(null);
+
   useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === 'Escape') onClose();
+    if (!isOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
     };
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'hidden';
-    }
-
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Move focus into the dialog for keyboard and screen-reader users
+    const t = setTimeout(() => panelRef.current?.focus(), 50);
     return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'unset';
+      clearTimeout(t);
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
     };
   }, [isOpen, onClose]);
-
-  const sizeClasses = {
-    sm: 'max-w-md',
-    md: 'max-w-lg',
-    lg: 'max-w-2xl',
-    xl: 'max-w-4xl',
-    full: 'max-w-full mx-4',
-  };
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0"
+            style={{ background: 'var(--overlay)' }}
             onClick={closeOnOverlay ? onClose : undefined}
           />
 
-          {/* Modal Content */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ duration: 0.2 }}
-            className={`relative w-full ${sizeClasses[size]} bg-white rounded-2xl shadow-2xl max-h-[90vh] overflow-hidden`}
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            tabIndex={-1}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className={`relative flex flex-col w-full ${SIZES[size] || SIZES.md} max-h-[92vh] sm:max-h-[88vh] bg-surface border border-default rounded-t-2xl sm:rounded-2xl outline-none`}
+            style={{ boxShadow: 'var(--shadow-pop)' }}
           >
-            {/* Header */}
             {(title || showCloseButton) && (
-              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
+              <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b border-default">
+                <div className="min-w-0">
+                  {title && (
+                    <h2 id={titleId} className="text-lg font-bold text-gray-900 truncate">
+                      {title}
+                    </h2>
+                  )}
+                  {subtitle && <p className="text-sm text-muted mt-0.5">{subtitle}</p>}
+                </div>
                 {showCloseButton && (
                   <button
+                    type="button"
                     onClick={onClose}
-                    className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                    aria-label="Close"
+                    className="btn btn-ghost btn-icon -mr-2 -mt-1"
                   >
                     <FiX className="w-5 h-5" />
                   </button>
@@ -72,10 +94,9 @@ const Modal = ({
               </div>
             )}
 
-            {/* Body */}
-            <div className="overflow-y-auto max-h-[calc(90vh-80px)]">
-              {children}
-            </div>
+            <div className="flex-1 overflow-y-auto overscroll-contain">{children}</div>
+
+            {footer && <div className="px-5 sm:px-6 py-4 border-t border-default bg-surface-muted rounded-b-2xl">{footer}</div>}
           </motion.div>
         </div>
       )}

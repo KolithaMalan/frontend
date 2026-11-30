@@ -115,17 +115,17 @@ const Register = () => {
     >
       {/* Mobile Logo */}
       <div className="lg:hidden flex items-center justify-center gap-3 mb-8">
-        <div className="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
+        <div className="w-12 h-12 bg-primary-500 rounded-xl flex items-center justify-center">
           <FiTruck className="w-7 h-7 text-white" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">RideManager</h1>
-          <p className="text-sm text-gray-500">Transport Solutions</p>
+          <p className="text-sm text-gray-500">Fleet & ride requests</p>
         </div>
       </div>
 
-      <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-900">Create Account</h2>
+      <div className="mb-8">
+        <h2 className="text-[1.75rem] font-semibold text-gray-900">Create Account</h2>
         <p className="text-gray-600 mt-2">Join RideManager today</p>
       </div>
 
@@ -136,19 +136,19 @@ const Register = () => {
             Full Name
           </label>
           <div className="relative">
-            <FiUser className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
             <input
               type="text"
               id="name"
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className={`input pl-12 ${errors.name ? 'input-error' : ''}`}
+              className={`input pl-10 ${errors.name ? 'input-error' : ''}`}
               placeholder="Enter your full name"
             />
           </div>
           {errors.name && (
-            <p className="mt-1 text-sm text-red-500">{errors.name}</p>
+            <p className="field-error">{errors.name}</p>
           )}
         </div>
 
@@ -158,19 +158,19 @@ const Register = () => {
             Email Address
           </label>
           <div className="relative">
-            <FiMail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
             <input
               type="email"
               id="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
-              className={`input pl-12 ${errors.email ? 'input-error' : ''}`}
+              className={`input pl-10 ${errors.email ? 'input-error' : ''}`}
               placeholder="Enter your email"
             />
           </div>
           {errors.email && (
-            <p className="mt-1 text-sm text-red-500">{errors.email}</p>
+            <p className="field-error">{errors.email}</p>
           )}
         </div>
 
@@ -180,20 +180,20 @@ const Register = () => {
             Phone Number
           </label>
           <div className="relative">
-            <FiPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <FiPhone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
             <input
               type="tel"
               id="phone"
               name="phone"
               value={formData.phone}
               onChange={handleChange}
-              className={`input pl-12 ${errors.phone ? 'input-error' : ''}`}
+              className={`input pl-10 ${errors.phone ? 'input-error' : ''}`}
               placeholder="0771234567"
               maxLength={10}
             />
           </div>
           {errors.phone && (
-            <p className="mt-1 text-sm text-red-500">{errors.phone}</p>
+            <p className="field-error">{errors.phone}</p>
           )}
         </div>
 
@@ -203,7 +203,7 @@ const Register = () => {
             Password
           </label>
           <div className="relative">
-            <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
             <input
               type={showPassword ? 'text' : 'password'}
               id="password"
@@ -212,13 +212,14 @@ const Register = () => {
               onChange={handleChange}
               onFocus={() => setPasswordFocus(true)}
               onBlur={() => setPasswordFocus(false)}
-              className={`input pl-12 pr-12 ${errors.password ? 'input-error' : ''}`}
+              className={`input pl-10 pr-12 ${errors.password ? 'input-error' : ''}`}
               placeholder="Create a strong password"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
             >
               {showPassword ? <FiEyeOff className="w-5 h-5" /> : <FiEye className="w-5 h-5" />}
             </button>
@@ -254,7 +255,7 @@ const Register = () => {
             </motion.div>
           )}
           {errors.password && !passwordFocus && (
-            <p className="mt-1 text-sm text-red-500">{errors.password}</p>
+            <p className="field-error">{errors.password}</p>
           )}
         </div>
 
@@ -264,14 +265,14 @@ const Register = () => {
             Confirm Password
           </label>
           <div className="relative">
-            <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
             <input
               type={showConfirmPassword ? 'text' : 'password'}
               id="confirmPassword"
               name="confirmPassword"
               value={formData.confirmPassword}
               onChange={handleChange}
-              className={`input pl-12 pr-12 ${errors.confirmPassword ? 'input-error' : ''}`}
+              className={`input pl-10 pr-12 ${errors.confirmPassword ? 'input-error' : ''}`}
               placeholder="Confirm your password"
             />
             <button
@@ -283,7 +284,7 @@ const Register = () => {
             </button>
           </div>
           {errors.confirmPassword && (
-            <p className="mt-1 text-sm text-red-500">{errors.confirmPassword}</p>
+            <p className="field-error">{errors.confirmPassword}</p>
           )}
         </div>
 
@@ -299,7 +300,7 @@ const Register = () => {
         <button
           type="submit"
           disabled={loading}
-          className="btn-primary w-full py-3"
+          className="btn btn-primary w-full py-3"
         >
           {loading ? (
             <span className="flex items-center justify-center gap-2">

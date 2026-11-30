@@ -15,7 +15,7 @@ import {
   FiTruck,  // ✅ ADD THIS
 } from 'react-icons/fi';
 import StatusBadge from '../common/StatusBadge';
-import { formatDate, formatTime, formatDistance, formatPhone, formatAddress } from '../../utils/formatters';
+import { formatDate, formatTime, formatDistance, formatPhone, formatAddress, formatTimeRange } from '../../utils/formatters';
 import { RIDE_TYPE_LABELS, PM_APPROVAL_THRESHOLD_KM, VEHICLE_TYPE_LABELS } from '../../utils/constants';
 
 const PMApprovalCard = ({ ride, onApprove, onReject, onViewMap, loading = false }) => {
@@ -25,25 +25,22 @@ const PMApprovalCard = ({ ride, onApprove, onReject, onViewMap, loading = false 
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-lg transition-shadow overflow-hidden"
+      className="card card-hover !p-0 overflow-hidden"
     >
+      <div className="h-1 bg-amber-400" />
       {/* Header */}
-      <div className="bg-gradient-to-r from-amber-500 to-amber-600 px-5 py-4 text-white">
-        <div className="flex items-center justify-between">
+      <div className="px-5 pt-4 pb-3 border-b border-default">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-semibold">Ride #{ride.rideId}</h3>
-              <span className="px-2.5 py-1 bg-white/20 rounded-full text-xs font-medium">
-                {RIDE_TYPE_LABELS[ride.rideType]}
-              </span>
+              <h3 className="text-lg font-bold text-gray-900">Ride #{ride.rideId}</h3>
+              <span className="text-xs text-muted">{RIDE_TYPE_LABELS[ride.rideType]}</span>
             </div>
-            <p className="text-amber-100 text-sm mt-1">Approval Required</p>
+            <span className="badge badge-warning badge-dot mt-1.5">Needs your approval</span>
           </div>
           <div className="text-right">
-            <p className="text-2xl font-bold">{formatDistance(ride.calculatedDistance)}</p>
-            <span className="px-2.5 py-1 bg-white/20 rounded-full text-xs font-medium mt-1 inline-block">
-              Awaiting PM Approval
-            </span>
+            <p className="text-2xl font-semibold text-gray-900 tabular">{formatDistance(ride.calculatedDistance)}</p>
+            <p className="text-xs text-muted">road distance</p>
           </div>
         </div>
       </div>
@@ -65,12 +62,12 @@ const PMApprovalCard = ({ ride, onApprove, onReject, onViewMap, loading = false 
 
         {/* ✅ NEW: Required Vehicle Type Display */}
         {ride.requiredVehicleType && (
-          <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-xl">
-            <div className="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center flex-shrink-0">
-              <FiTruck className="w-6 h-6 text-white" />
+          <div className="flex items-center gap-3 p-3.5 bg-surface-muted border border-default rounded-xl">
+            <div className="w-10 h-10 bg-accent-soft rounded-xl flex items-center justify-center flex-shrink-0">
+              <FiTruck className="w-5 h-5 text-accent" />
             </div>
             <div className="flex-1">
-              <p className="text-xs font-semibold text-purple-600 uppercase mb-1">Required Vehicle Type</p>
+              <p className="eyebrow mb-0.5">Vehicle type</p>
               <p className="text-lg font-bold text-gray-900">
                 {VEHICLE_TYPE_LABELS[ride.requiredVehicleType] || ride.requiredVehicleType}
               </p>
@@ -79,7 +76,7 @@ const PMApprovalCard = ({ ride, onApprove, onReject, onViewMap, loading = false 
         )}
 
         {/* Requester Information */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4">
+        <div className="bg-surface-muted border border-default rounded-xl p-4">
           <p className="text-xs font-semibold text-blue-600 uppercase mb-3">Requester Details</p>
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
@@ -152,7 +149,7 @@ const PMApprovalCard = ({ ride, onApprove, onReject, onViewMap, loading = false 
             </div>
             <div>
               <p className="text-xs text-gray-500">Time</p>
-              <p className="font-semibold text-gray-900">{formatTime(ride.scheduledTime)}</p>
+              <p className="font-semibold text-gray-900">{formatTimeRange(ride)}</p>
             </div>
           </div>
           {/* ✅ NEW: Vehicle Type in Schedule Grid */}

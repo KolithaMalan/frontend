@@ -59,17 +59,17 @@ const Login = () => {
     >
       {/* Mobile Logo */}
       <div className="lg:hidden flex items-center justify-center gap-3 mb-8">
-        <div className="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
+        <div className="w-12 h-12 bg-primary-500 rounded-xl flex items-center justify-center">
           <FiTruck className="w-7 h-7 text-white" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">RideManager</h1>
-          <p className="text-sm text-gray-500">Transport Solutions</p>
+          <p className="text-sm text-gray-500">Fleet & ride requests</p>
         </div>
       </div>
 
-      <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-900">Welcome Back</h2>
+      <div className="mb-8">
+        <h2 className="text-[1.75rem] font-semibold text-gray-900">Welcome Back</h2>
         <p className="text-gray-600 mt-2">Sign in to access your dashboard</p>
       </div>
 
@@ -80,19 +80,19 @@ const Login = () => {
             Email Address
           </label>
           <div className="relative">
-            <FiMail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
             <input
               type="email"
               id="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
-              className={`input pl-12 ${errors.email ? 'input-error' : ''}`}
+              className={`input pl-10 ${errors.email ? 'input-error' : ''}`}
               placeholder="Enter your email"
             />
           </div>
           {errors.email && (
-            <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+            <p className="field-error">{errors.email}</p>
           )}
         </div>
 
@@ -102,26 +102,27 @@ const Login = () => {
             Password
           </label>
           <div className="relative">
-            <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px] pointer-events-none" />
             <input
               type={showPassword ? 'text' : 'password'}
               id="password"
               name="password"
               value={formData.password}
               onChange={handleChange}
-              className={`input pl-12 pr-12 ${errors.password ? 'input-error' : ''}`}
+              className={`input pl-10 pr-12 ${errors.password ? 'input-error' : ''}`}
               placeholder="Enter your password"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
             >
               {showPassword ? <FiEyeOff className="w-5 h-5" /> : <FiEye className="w-5 h-5" />}
             </button>
           </div>
           {errors.password && (
-            <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+            <p className="field-error">{errors.password}</p>
           )}
         </div>
 

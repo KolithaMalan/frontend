@@ -1,74 +1,145 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FiClock,
-  FiCheckCircle,
-  FiChevronDown,
-  FiChevronUp,
-  FiRefreshCw,
-  FiAlertCircle,
-  FiTruck,
+  FiRefreshCw, FiCheck, FiX, FiTruck, FiUser, FiMap, FiCheckCircle, FiArrowRight, FiAlertTriangle, FiInbox,
 } from 'react-icons/fi';
 import { ridesAPI } from '../../../services/api';
-import Loader from '../../common/Loader';
+import { SkeletonList } from '../../common/Loader';
 import EmptyState from '../../common/EmptyState';
-import RideApprovalCard from '../RideApprovalCard';
-import AssignmentForm from '../AssignmentForm';
-import AssignmentCard from '../AssignmentCard';
-import MapComponent from '../../maps/MapComponent';
+import StatusBadge from '../../common/StatusBadge';
 import Modal from '../../common/Modal';
+import ConfirmDialog from '../../common/ConfirmDialog';
+import AssignmentForm from '../AssignmentForm';
+import MapComponent from '../../maps/MapComponent';
+import { formatDate, formatTimeRange, formatDistance, formatAddress } from '../../../utils/formatters';
+import { DASHBOARD_VISIBLE_DAYS, PM_APPROVAL_THRESHOLD_KM, RIDE_TYPE_LABELS } from '../../../utils/constants';
 import toast from 'react-hot-toast';
+
+/** Which step a request is at, from the admin's point of view */
+const stageOf = (ride) => {
+  if (ride.status === 'awaiting_admin') return 'approve';
+  if (ride.status === 'approved' || ride.status === 'pm_approved') return 'assign';
+  return 'assigned'; // assigned / in_progress
+};
+
+const FILTERS = [
+  { id: 'all', label: 'All open' },
+  { id: 'approve', label: 'Needs approval' },
+  { id: 'assign', label: 'Needs vehicle & driver' },
+  { id: 'assigned', label: 'Assigned' },
+];
+
+const byStart = (a, b) => new Date(a.scheduledStart || a.scheduledDate) - new Date(b.scheduledStart || b.scheduledDate);
+
+/** One request in the list. The action buttons change with the request's stage. */
+const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplete, onViewMap }) => {
+  const stage = stageOf(ride);
+  const isLong = ride.calculatedDistance > PM_APPROVAL_THRESHOLD_KM;
+
+  return (
+    <li className="px-4 py-4 sm:px-5 hover:bg-surface-muted transition-colors">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6">
+        {/* When + who */}
+        <div className="lg:w-60 flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-gray-900 tabular">#{ride.rideId}</span>
+            <StatusBadge status={ride.status} />
+          </div>
+          <p className="mt-1 text-sm text-gray-900 tabular">
+            {formatDate(ride.scheduledDate, 'EEE d MMM')} · {formatTimeRange(ride)}
+          </p>
+          <p className="text-xs text-muted truncate">{ride.requester?.name || 'Unknown requester'}</p>
+        </div>
+
+        {/* Where */}
+        <div className="flex-1 min-w-0 text-sm">
+          <p className="flex items-center gap-2 min-w-0 text-gray-700">
+            <span className="truncate" title={ride.pickupLocation?.address}>{formatAddress(ride.pickupLocation?.address, 70)}</span>
+          </p>
+          <p className="flex items-center gap-2 min-w-0 text-gray-700">
+            <FiArrowRight className="w-3.5 h-3.5 text-subtle flex-shrink-0" />
+            <span className="truncate" title={ride.destinationLocation?.address}>{formatAddress(ride.destinationLocation?.address, 70)}</span>
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {formatDistance(ride.calculatedDistance)} · {RIDE_TYPE_LABELS[ride.rideType] || ride.rideType}
+            {isLong && stage === 'approve' && (
+              <span className="ml-2 inline-flex items-center gap-1 text-amber-700"><FiAlertTriangle className="w-3 h-3" />Over {PM_APPROVAL_THRESHOLD_KM} km, note required</span>
+            )}
+          </p>
+        </div>
+
+        {/* Vehicle + driver (once assigned) */}
+        <div className="lg:w-48 flex-shrink-0 text-sm">
+          {stage === 'assigned' ? (
+            <>
+              <p className="flex items-center gap-2 text-gray-900 min-w-0"><FiTruck className="w-3.5 h-3.5 text-subtle flex-shrink-0" /><span className="truncate">{ride.assignedVehicle?.vehicleNumber || '—'}</span></p>
+              <p className="flex items-center gap-2 text-gray-700 min-w-0"><FiUser className="w-3.5 h-3.5 text-subtle flex-shrink-0" /><span className="truncate">{ride.assignedDriver?.name || '—'}</span></p>
+            </>
+          ) : (
+            <p className="text-xs text-subtle">{stage === 'assign' ? 'Approved, no vehicle yet' : 'Not approved yet'}</p>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end lg:w-[19rem] flex-shrink-0">
+          <button type="button" onClick={() => onViewMap(ride)} className="btn btn-ghost btn-sm btn-icon" aria-label={`View route for ride ${ride.rideId}`} title="View route">
+            <FiMap className="w-4 h-4" />
+          </button>
+          {stage === 'approve' && (
+            <>
+              <button type="button" onClick={() => onReject(ride)} className="btn btn-outline btn-sm"><FiX className="w-4 h-4" />Reject</button>
+              <button type="button" onClick={() => onApprove(ride)} className="btn btn-success btn-sm"><FiCheck className="w-4 h-4" />Approve</button>
+            </>
+          )}
+          {stage === 'assign' && (
+            <button type="button" onClick={() => onAssign(ride)} className="btn btn-primary btn-sm"><FiTruck className="w-4 h-4" />Assign vehicle & driver</button>
+          )}
+          {stage === 'assigned' && (
+            <>
+              <button type="button" onClick={() => onReassign(ride)} className="btn btn-outline btn-sm"><FiRefreshCw className="w-4 h-4" />Reassign</button>
+              <button type="button" onClick={() => onComplete(ride)} className="btn btn-outline btn-sm"><FiCheckCircle className="w-4 h-4 text-green-600" />Complete</button>
+            </>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+};
 
 const RideManagementTab = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [awaitingApproval, setAwaitingApproval] = useState([]);
-  const [readyForAssignment, setReadyForAssignment] = useState([]);
-  const [assignedRides, setAssignedRides] = useState([]);
+  const [rides, setRides] = useState([]);
+  const [filter, setFilter] = useState('all');
 
-  // Show more/less state for each section
-  const MAX_VISIBLE = 6;
-  const [showAllAwaiting, setShowAllAwaiting] = useState(false);
-  const [showAllReady, setShowAllReady] = useState(false);
-  const [showAllAssigned, setShowAllAssigned] = useState(false);
-
-  // Compute visible rides for each section
-  const visibleAwaiting = useMemo(
-    () => showAllAwaiting ? awaitingApproval : awaitingApproval.slice(0, MAX_VISIBLE),
-    [awaitingApproval, showAllAwaiting]
-  );
-  const visibleReady = useMemo(
-    () => showAllReady ? readyForAssignment : readyForAssignment.slice(0, MAX_VISIBLE),
-    [readyForAssignment, showAllReady]
-  );
-  const visibleAssigned = useMemo(
-    () => showAllAssigned ? assignedRides : assignedRides.slice(0, MAX_VISIBLE),
-    [assignedRides, showAllAssigned]
-  );
-
-  // Modal states
-  const [selectedRide, setSelectedRide] = useState(null);
-  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [assignRide, setAssignRide] = useState(null);
   const [isReassigning, setIsReassigning] = useState(false);
-  const [showMapModal, setShowMapModal] = useState(false);
+  const [mapRide, setMapRide] = useState(null);
+
+  // approve / reject / complete dialogs
+  const [approveRide, setApproveRide] = useState(null);
+  const [approveNote, setApproveNote] = useState('');
+  const [rejectRide, setRejectRide] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [completeRide, setCompleteRide] = useState(null);
+  const [dialogError, setDialogError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const fetchData = useCallback(async (showLoader = true) => {
     try {
       if (showLoader) setLoading(true);
       else setRefreshing(true);
 
-      const [awaitingRes, readyRes, assignedRes] = await Promise.all([
+      const [awaitingRes, readyRes, assignedRes, inProgressRes] = await Promise.all([
         ridesAPI.getAwaitingAdmin(),
         ridesAPI.getReadyForAssignment(),
-        ridesAPI.getAll({ status: 'assigned', limit: 50 }),
+        ridesAPI.getAll({ status: 'assigned', limit: 200 }),
+        ridesAPI.getAll({ status: 'in_progress', limit: 200 }), // rides started before this update
       ]);
-
-      setAwaitingApproval(awaitingRes.data.rides);
-      setReadyForAssignment(readyRes.data.rides);
-      setAssignedRides(assignedRes.data.rides);
+      const all = [...awaitingRes.data.rides, ...readyRes.data.rides, ...assignedRes.data.rides, ...inProgressRes.data.rides];
+      const unique = [...new Map(all.map((r) => [r._id, r])).values()];
+      setRides(unique.sort(byStart));
     } catch (error) {
-      console.error('Failed to fetch rides:', error);
-      toast.error('Failed to load rides');
+      toast.error(error.response?.data?.message || 'Could not load rides. Check your connection and try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -77,325 +148,215 @@ const RideManagementTab = () => {
 
   useEffect(() => {
     fetchData();
-
-    const interval = setInterval(() => {
-      fetchData(false);
-    }, 30000);
-
+    const interval = setInterval(() => fetchData(false), 30000);
     return () => clearInterval(interval);
   }, [fetchData]);
 
-  const handleRefresh = () => {
-    fetchData(false);
+  const counts = useMemo(() => {
+    const c = { all: rides.length, approve: 0, assign: 0, assigned: 0 };
+    rides.forEach((r) => { c[stageOf(r)] += 1; });
+    return c;
+  }, [rides]);
+
+  const visible = filter === 'all' ? rides : rides.filter((r) => stageOf(r) === filter);
+
+  const closeDialogs = () => {
+    setApproveRide(null); setApproveNote('');
+    setRejectRide(null); setRejectReason('');
+    setCompleteRide(null);
+    setDialogError('');
   };
 
-  // ✅ Handle Approve (with optional note for long distance)
-  const handleApprove = async (ride, note = '') => {
+  // Update one row in place so its next button shows straight away
+  const patchRide = (id, changes) => setRides((list) => list.map((r) => (r._id === id ? { ...r, ...changes } : r)));
+
+  const submitApprove = async () => {
+    const ride = approveRide;
+    const needsNote = ride.calculatedDistance > PM_APPROVAL_THRESHOLD_KM;
+    if (needsNote && !approveNote.trim()) {
+      setDialogError(`A note is required for rides over ${PM_APPROVAL_THRESHOLD_KM} km.`);
+      return;
+    }
+    setBusy(true);
     try {
-      await ridesAPI.adminApprove(ride._id, note);
-      toast.success(`Ride #${ride.rideId} approved successfully!`);
+      await ridesAPI.adminApprove(ride._id, approveNote.trim());
+      patchRide(ride._id, { status: 'approved' });
+      toast.success(`Ride #${ride.rideId} approved. Now assign a vehicle and driver.`);
+      closeDialogs();
       fetchData(false);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to approve ride');
+      setDialogError(error.response?.data?.message || 'Could not approve the ride');
+    } finally {
+      setBusy(false);
     }
   };
 
-  // ✅ UPDATED: Handle Reject with required reason
-  const handleReject = async (ride, reason) => {
+  const submitReject = async () => {
+    const ride = rejectRide;
+    if (rejectReason.trim().length < 10) {
+      setDialogError('Please give a reason of at least 10 characters. The requester will see it.');
+      return;
+    }
+    setBusy(true);
     try {
-      await ridesAPI.adminReject(ride._id, reason);
-      toast.success(`Ride #${ride.rideId} rejected. Requester has been notified.`);
-      fetchData(false);
+      await ridesAPI.adminReject(ride._id, rejectReason.trim());
+      setRides((list) => list.filter((r) => r._id !== ride._id));
+      toast.success(`Ride #${ride.rideId} rejected. The requester has been notified.`);
+      closeDialogs();
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to reject ride');
+      setDialogError(error.response?.data?.message || 'Could not reject the ride');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleAssign = (ride) => {
-    setSelectedRide(ride);
-    setIsReassigning(false);
-    setShowAssignModal(true);
+  const submitComplete = async () => {
+    const ride = completeRide;
+    setBusy(true);
+    try {
+      const res = await ridesAPI.complete(ride._id);
+      setRides((list) => list.filter((r) => r._id !== ride._id));
+      toast.success(`Ride #${ride.rideId} completed · ${formatDistance(res.data.actualDistance)} added to ${ride.assignedVehicle?.vehicleNumber || 'the vehicle'}`);
+      closeDialogs();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not complete the ride');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleReassign = (ride) => {
-    setSelectedRide(ride);
-    setIsReassigning(true);
-    setShowAssignModal(true);
+  const openAssign = (ride, reassign = false) => {
+    setAssignRide(ride);
+    setIsReassigning(reassign);
   };
 
-  const handleViewMap = (ride) => {
-    setSelectedRide(ride);
-    setShowMapModal(true);
-  };
-
-  const handleAssignmentComplete = () => {
-    setShowAssignModal(false);
-    setSelectedRide(null);
-    setIsReassigning(false);
-    fetchData(false);
-  };
-
-  if (loading) {
-    return <Loader text="Loading rides..." />;
-  }
+  if (loading) return <SkeletonList rows={5} />;
 
   return (
-    <div className="space-y-8">
-      {/* Refresh Button */}
-      <div className="flex justify-end">
-        <button
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="btn btn-outline btn-sm"
-        >
-          <FiRefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+    <div className="space-y-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1" role="tablist" aria-label="Filter requests">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === f.id}
+              onClick={() => setFilter(f.id)}
+              className={`chip ${filter === f.id ? 'chip-active' : ''}`}
+            >
+              {f.label}
+              <span className="tabular text-xs opacity-80">{counts[f.id]}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => fetchData(false)} disabled={refreshing} className="btn btn-outline btn-sm self-start md:self-auto">
+          <FiRefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
           Refresh
         </button>
       </div>
 
-      {/* 1. Rides Awaiting Admin Approval */}
-      <div>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
-            <FiClock className="w-5 h-5 text-amber-600" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              Rides Awaiting Admin Approval
-            </h2>
-            <p className="text-sm text-gray-500">
-              {awaitingApproval.length} ride(s) pending your approval
-            </p>
-          </div>
+      <div className="rounded-lg border border-default bg-surface overflow-hidden">
+        {/* Column headings (desktop) */}
+        <div className="hidden lg:flex items-center gap-6 px-5 py-2.5 bg-surface-muted border-b border-default text-xs font-semibold uppercase tracking-wide text-subtle">
+          <span className="w-60 flex-shrink-0">Request</span>
+          <span className="flex-1">Route</span>
+          <span className="w-48 flex-shrink-0">Vehicle & driver</span>
+          <span className="w-[19rem] flex-shrink-0 text-right">Action</span>
         </div>
 
-        {awaitingApproval.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <AnimatePresence initial={false}>
-                {visibleAwaiting.map((ride) => (
-                  <motion.div
-                    key={ride._id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.25 }}
-                  >
-                    <RideApprovalCard
-                      ride={ride}
-                      type="approval"
-                      userRole="admin"
-                      onApprove={handleApprove}
-                      onReject={handleReject}
-                      onViewMap={handleViewMap}
-                    />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-            {awaitingApproval.length > MAX_VISIBLE && (
-              <div className="flex justify-center mt-4">
-                <button
-                  onClick={() => setShowAllAwaiting((prev) => !prev)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-full transition-all duration-200 shadow-sm hover:shadow"
-                >
-                  {showAllAwaiting ? (
-                    <>
-                      <FiChevronUp className="w-4 h-4" />
-                      Show Less
-                    </>
-                  ) : (
-                    <>
-                      <FiChevronDown className="w-4 h-4" />
-                      Show More ({awaitingApproval.length - MAX_VISIBLE} more)
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-          </>
+        {visible.length ? (
+          <ul className="divide-y divide-[var(--border)]">
+            {visible.map((ride) => (
+              <RequestRow
+                key={ride._id}
+                ride={ride}
+                onApprove={(r) => { closeDialogs(); setApproveRide(r); }}
+                onReject={(r) => { closeDialogs(); setRejectRide(r); }}
+                onAssign={(r) => openAssign(r, false)}
+                onReassign={(r) => openAssign(r, true)}
+                onComplete={(r) => { closeDialogs(); setCompleteRide(r); }}
+                onViewMap={setMapRide}
+              />
+            ))}
+          </ul>
         ) : (
-          <div className="card bg-gray-50">
-            <EmptyState
-              icon={FiCheckCircle}
-              title="No pending approvals"
-              description="All rides have been reviewed."
-            />
-          </div>
+          <EmptyState
+            compact
+            icon={filter === 'all' ? FiInbox : FiCheckCircle}
+            title={filter === 'all' ? 'No open requests' : 'Nothing here'}
+            description={filter === 'all' ? 'New ride requests will appear here.' : 'No requests are at this step right now.'}
+          />
         )}
       </div>
 
-      {/* 2. Approved Rides - Ready for Assignment */}
-      <div>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
-            <FiCheckCircle className="w-5 h-5 text-teal-600" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              Approved Rides - Driver & Vehicle Assignment
-            </h2>
-            <p className="text-sm text-teal-600 font-medium">
-              {readyForAssignment.length} ride(s) ready for assignment
-            </p>
-          </div>
-        </div>
+      <p className="text-xs text-muted">
+        Showing requests from the last {DASHBOARD_VISIBLE_DAYS} days. Completed and older requests are in History and still count in reports.
+      </p>
 
-        {readyForAssignment.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <AnimatePresence initial={false}>
-                {visibleReady.map((ride) => (
-                  <motion.div
-                    key={ride._id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.25 }}
-                  >
-                    <RideApprovalCard
-                      ride={ride}
-                      type="assignment"
-                      cardVariant="teal"
-                      onAssign={handleAssign}
-                      onViewMap={handleViewMap}
-                    />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+      {/* Approve */}
+      <Modal isOpen={!!approveRide} onClose={closeDialogs} title={`Approve ride #${approveRide?.rideId}`} size="sm">
+        {approveRide && (
+          <div className="p-5 space-y-4">
+            <p className="text-sm text-muted">
+              {formatDate(approveRide.scheduledDate, 'EEE d MMM')} · {formatTimeRange(approveRide)} · {formatDistance(approveRide.calculatedDistance)}
+            </p>
+            <div>
+              <label htmlFor="approve-note" className="label">
+                Note {approveRide.calculatedDistance > PM_APPROVAL_THRESHOLD_KM ? <span className="text-red-500">*</span> : <span className="font-normal text-muted">(optional)</span>}
+              </label>
+              <textarea id="approve-note" rows={3} className="textarea" value={approveNote} onChange={(e) => { setApproveNote(e.target.value); setDialogError(''); }} placeholder="e.g. Approved for client meeting" />
+              {dialogError && <p className="field-error">{dialogError}</p>}
             </div>
-            {readyForAssignment.length > MAX_VISIBLE && (
-              <div className="flex justify-center mt-4">
-                <button
-                  onClick={() => setShowAllReady((prev) => !prev)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-full transition-all duration-200 shadow-sm hover:shadow"
-                >
-                  {showAllReady ? (
-                    <>
-                      <FiChevronUp className="w-4 h-4" />
-                      Show Less
-                    </>
-                  ) : (
-                    <>
-                      <FiChevronDown className="w-4 h-4" />
-                      Show More ({readyForAssignment.length - MAX_VISIBLE} more)
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="card bg-gray-50">
-            <EmptyState
-              icon={FiAlertCircle}
-              title="No rides pending assignment"
-              description="All approved rides have been assigned."
-            />
+            <p className="text-xs text-muted">After approving, use “Assign vehicle & driver” on the same row.</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={closeDialogs} className="btn btn-outline">Cancel</button>
+              <button type="button" onClick={submitApprove} disabled={busy} className="btn btn-success"><FiCheck className="w-4 h-4" />{busy ? 'Approving...' : 'Approve'}</button>
+            </div>
           </div>
         )}
-      </div>
+      </Modal>
 
-      {/* 3. Assigned Rides - Reassignment Available */}
-      <div>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
-            <FiTruck className="w-5 h-5 text-indigo-600" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              Assigned Rides - Manage Assignments
-            </h2>
-            <p className="text-sm text-indigo-600 font-medium">
-              {assignedRides.length} ride(s) currently assigned (can be reassigned if needed)
-            </p>
-          </div>
-        </div>
-
-        {assignedRides.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <AnimatePresence initial={false}>
-                {visibleAssigned.map((ride) => (
-                  <motion.div
-                    key={ride._id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.25 }}
-                  >
-                    <AssignmentCard
-                      ride={ride}
-                      onAssigned={handleAssignmentComplete}
-                      onReassigned={handleAssignmentComplete}
-                    />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+      {/* Reject */}
+      <Modal isOpen={!!rejectRide} onClose={closeDialogs} title={`Reject ride #${rejectRide?.rideId}`} size="sm">
+        {rejectRide && (
+          <div className="p-5 space-y-4">
+            <div>
+              <label htmlFor="reject-reason" className="label">Reason <span className="text-red-500">*</span></label>
+              <textarea id="reject-reason" rows={3} className="textarea" value={rejectReason} onChange={(e) => { setRejectReason(e.target.value); setDialogError(''); }} placeholder="The requester will see this" />
+              {dialogError && <p className="field-error">{dialogError}</p>}
             </div>
-            {assignedRides.length > MAX_VISIBLE && (
-              <div className="flex justify-center mt-4">
-                <button
-                  onClick={() => setShowAllAssigned((prev) => !prev)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-full transition-all duration-200 shadow-sm hover:shadow"
-                >
-                  {showAllAssigned ? (
-                    <>
-                      <FiChevronUp className="w-4 h-4" />
-                      Show Less
-                    </>
-                  ) : (
-                    <>
-                      <FiChevronDown className="w-4 h-4" />
-                      Show More ({assignedRides.length - MAX_VISIBLE} more)
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="card bg-gray-50">
-            <EmptyState
-              icon={FiTruck}
-              title="No assigned rides"
-              description="No rides are currently assigned to drivers."
-            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={closeDialogs} className="btn btn-outline">Cancel</button>
+              <button type="button" onClick={submitReject} disabled={busy} className="btn btn-danger"><FiX className="w-4 h-4" />{busy ? 'Rejecting...' : 'Reject ride'}</button>
+            </div>
           </div>
         )}
-      </div>
+      </Modal>
 
-      {/* Assignment Modal */}
+      {/* Complete */}
+      <ConfirmDialog
+        isOpen={!!completeRide}
+        onClose={closeDialogs}
+        onConfirm={submitComplete}
+        type="success"
+        title={`Complete ride #${completeRide?.rideId}?`}
+        message={`${formatDistance(completeRide?.calculatedDistance)} will be added to ${completeRide?.assignedVehicle?.vehicleNumber || 'the vehicle'}'s mileage and the requester will be notified.`}
+        confirmText="Mark completed"
+        loading={busy}
+      />
+
       <AssignmentForm
-        ride={selectedRide}
-        isOpen={showAssignModal}
-        onClose={() => {
-          setShowAssignModal(false);
-          setSelectedRide(null);
-          setIsReassigning(false);
-        }}
-        onSuccess={handleAssignmentComplete}
+        ride={assignRide}
+        isOpen={!!assignRide}
+        onClose={() => { setAssignRide(null); setIsReassigning(false); }}
+        onSuccess={() => fetchData(false)}
         isReassign={isReassigning}
       />
 
-      {/* ✅ REMOVED: Old ConfirmDialog - rejection now handled in RideApprovalCard */}
-
-      {/* Map Modal */}
-      <Modal
-        isOpen={showMapModal}
-        onClose={() => {
-          setShowMapModal(false);
-          setSelectedRide(null);
-        }}
-        title={`Ride #${selectedRide?.rideId} - Route Map`}
-        size="lg"
-      >
+      <Modal isOpen={!!mapRide} onClose={() => setMapRide(null)} title={`Ride #${mapRide?.rideId} route`} size="lg">
         <div className="p-4">
-          <MapComponent
-            pickup={selectedRide?.pickupLocation}
-            destination={selectedRide?.destinationLocation}
-            height="400px"
-          />
+          <MapComponent pickup={mapRide?.pickupLocation} destination={mapRide?.destinationLocation} height="400px" />
         </div>
       </Modal>
     </div>
