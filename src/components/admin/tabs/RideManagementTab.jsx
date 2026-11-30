@@ -21,8 +21,14 @@ const stageOf = (ride) => {
   return 'assigned'; // assigned / in_progress
 };
 
+/** Fresh request: arrived in the last 24 hours and nobody has approved or rejected it yet */
+const NEW_WINDOW_MS = 24 * 60 * 60 * 1000;
+const isNewRequest = (ride) =>
+  ride.status === 'awaiting_admin' && ride.createdAt && Date.now() - new Date(ride.createdAt).getTime() < NEW_WINDOW_MS;
+
 const FILTERS = [
   { id: 'all', label: 'All open' },
+  { id: 'new', label: 'New' },
   { id: 'approve', label: 'Needs approval' },
   { id: 'assign', label: 'Needs vehicle & driver' },
   { id: 'assigned', label: 'Assigned' },
@@ -33,15 +39,21 @@ const byStart = (a, b) => new Date(a.scheduledStart || a.scheduledDate) - new Da
 /** One request in the list. The action buttons change with the request's stage. */
 const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplete, onViewMap }) => {
   const stage = stageOf(ride);
+  const fresh = isNewRequest(ride);
   const isLong = ride.calculatedDistance > PM_APPROVAL_THRESHOLD_KM;
 
   return (
-    <li className="px-4 py-4 sm:px-5 hover:bg-surface-muted transition-colors">
+    <li
+      className={`px-4 py-4 sm:px-5 transition-colors border-l-4 ${
+        fresh ? 'bg-blue-50 border-l-primary-500 hover:bg-blue-100' : 'border-l-transparent hover:bg-surface-muted'
+      }`}
+    >
       <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6">
         {/* When + who */}
         <div className="lg:w-60 flex-shrink-0">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-gray-900 tabular">#{ride.rideId}</span>
+            {fresh && <span className="badge bg-primary-500 text-white">New</span>}
             <StatusBadge status={ride.status} />
           </div>
           <p className="mt-1 text-sm text-gray-900 tabular">
@@ -153,12 +165,18 @@ const RideManagementTab = () => {
   }, [fetchData]);
 
   const counts = useMemo(() => {
-    const c = { all: rides.length, approve: 0, assign: 0, assigned: 0 };
-    rides.forEach((r) => { c[stageOf(r)] += 1; });
+    const c = { all: rides.length, new: 0, approve: 0, assign: 0, assigned: 0 };
+    rides.forEach((r) => {
+      c[stageOf(r)] += 1;
+      if (isNewRequest(r)) c.new += 1;
+    });
     return c;
   }, [rides]);
 
-  const visible = filter === 'all' ? rides : rides.filter((r) => stageOf(r) === filter);
+  const visible =
+    filter === 'all' ? rides
+      : filter === 'new' ? rides.filter(isNewRequest)
+        : rides.filter((r) => stageOf(r) === filter);
 
   const closeDialogs = () => {
     setApproveRide(null); setApproveNote('');
@@ -291,7 +309,7 @@ const RideManagementTab = () => {
       </div>
 
       <p className="text-xs text-muted">
-        Showing requests from the last {DASHBOARD_VISIBLE_DAYS} days. Completed and older requests are in History and still count in reports.
+        Blue rows are new requests from the last 24 hours that still need approval. Showing requests from the last {DASHBOARD_VISIBLE_DAYS} days. Completed and older requests are in History and still count in reports.
       </p>
 
       {/* Approve */}
