@@ -10,7 +10,7 @@ import Modal from '../../common/Modal';
 import ConfirmDialog from '../../common/ConfirmDialog';
 import AssignmentForm from '../AssignmentForm';
 import MapComponent from '../../maps/MapComponent';
-import { formatDate, formatTimeRange, formatDistance, formatAddress } from '../../../utils/formatters';
+import { formatDate, formatTimeRange, formatDistance, formatAddress, sortByRideDateDesc } from '../../../utils/formatters';
 import { DASHBOARD_VISIBLE_DAYS, PM_APPROVAL_THRESHOLD_KM, RIDE_TYPE_LABELS } from '../../../utils/constants';
 import toast from 'react-hot-toast';
 
@@ -37,8 +37,6 @@ const FILTERS = [
 /** Column sizes for the request list (desktop). Shared by the header and every row so
  *  they line up; fractions make the table stretch and shrink with the screen. */
 const LIST_COLUMNS = 'xl:grid-cols-[minmax(11rem,1.1fr)_minmax(12rem,3fr)_minmax(8rem,1fr)_minmax(15rem,1.25fr)]';
-
-const byStart = (a, b) => new Date(a.scheduledStart || a.scheduledDate) - new Date(b.scheduledStart || b.scheduledDate);
 
 /** One request in the list. The action buttons change with the request's stage. */
 const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplete, onViewMap }) => {
@@ -161,7 +159,7 @@ const RideManagementTab = () => {
       ]);
       const all = [...awaitingRes.data.rides, ...readyRes.data.rides, ...assignedRes.data.rides, ...inProgressRes.data.rides];
       const unique = [...new Map(all.map((r) => [r._id, r])).values()];
-      setRides(unique.sort(byStart));
+      setRides(sortByRideDateDesc(unique)); // latest ride date on top
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not load rides. Check your connection and try again.');
     } finally {

@@ -12,6 +12,7 @@ import PMHistoryList from '../../components/pm/PMHistoryList';
 import PMReports from '../../components/pm/PMReports';
 import RideRequestForm from '../../components/rides/RideRequestForm';
 import { PM_APPROVAL_THRESHOLD_KM } from '../../utils/constants';
+import { sortByRideDateDesc } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 
 const VIEWS = [
@@ -38,7 +39,7 @@ const PMDashboard = () => {
     quiet ? setRefreshing(true) : setLoading(true);
     try {
       const [ridesRes, statsRes] = await Promise.all([ridesAPI.getAwaitingPM(), reportsAPI.getDashboardStats()]);
-      setPendingRides(ridesRes.data.rides);
+      setPendingRides(sortByRideDateDesc(ridesRes.data.rides)); // latest ride date on top
       const s = statsRes.data.stats;
       setStats({
         pendingApprovals: s.awaitingPM ?? ridesRes.data.count,

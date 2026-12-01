@@ -10,7 +10,7 @@ import {
 import { reportsAPI } from '../../services/api';
 import StatusBadge from '../common/StatusBadge';
 import Loader from '../common/Loader';
-import { formatDate, formatTime, formatDistance, formatTimeRange } from '../../utils/formatters';
+import { formatDate, formatTime, formatDistance, formatTimeRange, sortByRideDateDesc } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 
 const PMHistoryList = () => {
@@ -28,7 +28,7 @@ const PMHistoryList = () => {
       const response = await reportsAPI.getMyHistory({ limit: 20 });
       // Filter for rides that required PM approval
       const pmRides = response.data.rides.filter(r => r.requiresPMApproval);
-      setRides(pmRides);
+      setRides(sortByRideDateDesc(pmRides)); // latest ride date on top
     } catch (error) {
       console.error('Failed to fetch history:', error);
       toast.error('Failed to load history');

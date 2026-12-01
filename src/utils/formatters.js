@@ -168,3 +168,6 @@ export const getRoleBadgeColor = (role) => {
   };
   return colorMap[role] || 'bg-gray-100 text-gray-800';
 };
+/** Sorts rides by ride date and start time, latest first (not by when they were requested). */
+const rideTime = (r) => new Date(r?.scheduledStart || r?.scheduledDate || 0).getTime() || 0;
+export const sortByRideDateDesc = (rides = []) => [...rides].sort((a, b) => rideTime(b) - rideTime(a));
