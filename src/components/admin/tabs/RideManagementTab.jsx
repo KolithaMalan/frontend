@@ -34,6 +34,10 @@ const FILTERS = [
   { id: 'assigned', label: 'Assigned' },
 ];
 
+/** Column sizes for the request list (desktop). Shared by the header and every row so
+ *  they line up; fractions make the table stretch and shrink with the screen. */
+const LIST_COLUMNS = 'xl:grid-cols-[minmax(11rem,1.1fr)_minmax(12rem,3fr)_minmax(8rem,1fr)_minmax(15rem,1.25fr)]';
+
 const byStart = (a, b) => new Date(a.scheduledStart || a.scheduledDate) - new Date(b.scheduledStart || b.scheduledDate);
 
 /** One request in the list. The action buttons change with the request's stage. */
@@ -48,10 +52,10 @@ const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplet
         fresh ? 'bg-blue-50 border-l-primary-500 hover:bg-blue-100' : 'border-l-transparent hover:bg-surface-muted'
       }`}
     >
-      <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6">
+      <div className={`flex flex-col gap-3 xl:grid xl:items-center xl:gap-4 2xl:gap-6 ${LIST_COLUMNS}`}>
         {/* When + who */}
-        <div className="lg:w-60 flex-shrink-0">
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-semibold text-gray-900 tabular">#{ride.rideId}</span>
             {fresh && <span className="badge bg-primary-500 text-white">New</span>}
             <StatusBadge status={ride.status} />
@@ -67,7 +71,7 @@ const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplet
         </div>
 
         {/* Where */}
-        <div className="flex-1 min-w-0 text-sm">
+        <div className="min-w-0 text-sm">
           {/* Route, highlighted in light blue */}
           <div className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 space-y-0.5">
             <p className="flex items-start gap-2 min-w-0">
@@ -88,7 +92,7 @@ const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplet
         </div>
 
         {/* Vehicle + driver (once assigned) */}
-        <div className="lg:w-40 flex-shrink-0 text-sm">
+        <div className="min-w-0 text-sm">
           {stage === 'assigned' ? (
             <>
               <p className="flex items-center gap-2 text-gray-900 min-w-0"><FiTruck className="w-3.5 h-3.5 text-subtle flex-shrink-0" /><span className="truncate">{ride.assignedVehicle?.vehicleNumber || '—'}</span></p>
@@ -100,7 +104,7 @@ const RequestRow = ({ ride, onApprove, onReject, onAssign, onReassign, onComplet
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2 lg:justify-end lg:w-[17rem] flex-shrink-0">
+        <div className="flex flex-wrap items-center gap-2 xl:justify-end">
           <button type="button" onClick={() => onViewMap(ride)} className="btn btn-ghost btn-sm btn-icon" aria-label={`View route for ride ${ride.rideId}`} title="View route">
             <FiMap className="w-4 h-4" />
           </button>
@@ -284,11 +288,11 @@ const RideManagementTab = () => {
 
       <div className="rounded-lg border border-default bg-surface overflow-hidden">
         {/* Column headings (desktop) */}
-        <div className="hidden lg:flex items-center gap-6 px-5 py-2.5 bg-surface-muted border-b border-default text-xs font-semibold uppercase tracking-wide text-subtle">
-          <span className="w-60 flex-shrink-0">Request</span>
-          <span className="flex-1">Route</span>
-          <span className="w-40 flex-shrink-0">Vehicle & driver</span>
-          <span className="w-[17rem] flex-shrink-0 text-right">Action</span>
+        <div className={`hidden xl:grid items-center gap-4 2xl:gap-6 px-5 py-2.5 bg-surface-muted border-b border-default text-xs font-semibold uppercase tracking-wide text-subtle ${LIST_COLUMNS}`}>
+          <span>Request</span>
+          <span>Route</span>
+          <span>Vehicle & driver</span>
+          <span className="text-right">Action</span>
         </div>
 
         {visible.length ? (

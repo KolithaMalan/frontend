@@ -22,7 +22,7 @@ const DashboardLayout = ({ allowedRoles }) => {
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="lg:pl-64">
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
-        <main id="main" className="px-4 py-6 md:px-6 lg:px-8 lg:py-8 max-w-[1440px] mx-auto">
+        <main id="main" className="px-4 py-6 md:px-6 lg:px-8 lg:py-8 2xl:px-10">
           <Outlet />
         </main>
       </div>
