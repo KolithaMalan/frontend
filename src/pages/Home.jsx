@@ -2,7 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import ThemeToggle from '../components/common/ThemeToggle';
-import { HeroIllustration, AboutIllustration } from '../components/home/Illustrations';
+import { AboutScene, PlantScene } from '../components/home/Illustrations';
+import { useTheme } from '../context/ThemeContext';
 import {
   FiTruck,
   FiMapPin,
@@ -17,6 +18,7 @@ import {
 } from 'react-icons/fi';
 
 const Home = () => {
+  const { isDark } = useTheme();
   const features = [
     {
       icon: FiTruck,
@@ -115,7 +117,7 @@ const Home = () => {
             >
               <span className="inline-flex items-center gap-2 px-4 py-2 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-6">
                 <span className="w-2 h-2 bg-primary-500 rounded-full animate-pulse"></span>
-                Powered by Sobadhanavi Solutions
+                Sobadhanavi 350MW Combined Cycle Power Plant
               </span>
 
               <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
@@ -124,8 +126,8 @@ const Home = () => {
               </h1>
 
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                Streamline your transportation operations with our comprehensive ride management solution. 
-                Book rides, track vehicles, and manage your fleet effortlessly with real-time updates.
+                Staff transport for the plant. Request a vehicle for your shift, site visit or official
+                trip, and get the assigned car and driver confirmed by SMS and email.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4">
@@ -133,7 +135,7 @@ const Home = () => {
                   to="/register" 
                   className="btn btn-primary btn-lg"
                 >
-                  Get Started Free
+                  Create Staff Account
                   <FiArrowRight className="ml-2" />
                 </Link>
                 <Link 
@@ -162,7 +164,7 @@ const Home = () => {
               className="relative"
             >
               <div className="relative z-10">
-                <HeroIllustration className="w-full h-auto rounded-2xl shadow-md" />
+                <PlantScene tone={isDark ? 'night' : 'day'} className="w-full h-auto rounded-3xl shadow-md ring-1 ring-black/5" />
               </div>
               {/* Decorative elements */}
 
@@ -231,7 +233,7 @@ const Home = () => {
               transition={{ delay: 0.2 }}
               className="text-xl text-gray-600 max-w-2xl mx-auto"
             >
-              Our comprehensive platform provides all the tools you need for efficient transportation management.
+              From your request to the driver at the gate: everything plant transport needs, in one place.
             </motion.p>
           </div>
 
@@ -262,7 +264,7 @@ const Home = () => {
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-white mb-4">How It Works</h2>
             <p className="text-xl text-white/80 max-w-2xl mx-auto">
-              Get started in minutes with our simple and intuitive workflow
+              From request to pickup in four steps
             </p>
           </div>
 
@@ -301,7 +303,7 @@ const Home = () => {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
             >
-              <AboutIllustration className="w-full h-auto rounded-2xl shadow-md" />
+              <AboutScene tone={isDark ? 'night' : 'day'} className="w-full h-auto rounded-3xl shadow-md ring-1 ring-black/5" />
             </motion.div>
 
             <motion.div
@@ -313,35 +315,31 @@ const Home = () => {
                 About Us
               </span>
               <h2 className="text-4xl font-bold text-gray-900 mb-6">
-                Trusted by Leading Organizations
+                Transport for the people who keep the plant running
               </h2>
               <p className="text-lg text-gray-600 mb-6 leading-relaxed">
-                RideManager is developed by Sobadhanavi Solutions, a leading technology company 
-                specializing in innovative transport and logistics solutions. Our platform is 
-                designed to meet the unique needs of modern organizations.
+                RideManager is the staff transport system for the Sobadhanavi 350MW Combined
+                Cycle Power Plant. Whether it is a shift pickup, a trip to a site visit or an
+                official journey, staff request a vehicle here instead of by phone calls and paper.
               </p>
               <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-                With years of experience in the industry, we understand the challenges of 
-                fleet management and have built a solution that addresses them head-on.
+                You choose the route, date and time. The transport administrator assigns a vehicle
+                and driver for that slot, and longer trips are reviewed by the Project Manager.
+                You get an SMS and email at every step, so you always know when your ride is coming.
               </p>
 
               <div className="grid grid-cols-2 gap-6">
-                <div className="flex items-center gap-3">
-                  <FiCheckCircle className="w-6 h-6 text-primary-600" />
-                  <span className="text-gray-700">24/7 Support</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <FiCheckCircle className="w-6 h-6 text-primary-600" />
-                  <span className="text-gray-700">Secure Platform</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <FiCheckCircle className="w-6 h-6 text-primary-600" />
-                  <span className="text-gray-700">Real-time Tracking</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <FiCheckCircle className="w-6 h-6 text-primary-600" />
-                  <span className="text-gray-700">Easy Integration</span>
-                </div>
+                {[
+                  'Built for plant staff',
+                  'Vehicle & driver per time slot',
+                  'PM review for trips over 15 km',
+                  'SMS & email updates',
+                ].map((item) => (
+                  <div key={item} className="flex items-center gap-3">
+                    <FiCheckCircle className="w-6 h-6 text-primary-600 flex-shrink-0" />
+                    <span className="text-gray-700">{item}</span>
+                  </div>
+                ))}
               </div>
             </motion.div>
           </div>
@@ -357,17 +355,17 @@ const Home = () => {
             viewport={{ once: true }}
           >
             <h2 className="text-4xl font-bold text-gray-900 mb-6">
-              Ready to Get Started?
+              Need a vehicle?
             </h2>
             <p className="text-xl text-gray-600 mb-8">
-              Join hundreds of organizations already using RideManager to streamline their transportation operations.
+              Sign in to request your next trip, or create a staff account if you are new to the plant.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link 
                 to="/register" 
                 className="btn btn-primary btn-lg"
               >
-                Create Free Account
+                Create Staff Account
                 <FiArrowRight className="ml-2" />
               </Link>
               <Link 
@@ -395,7 +393,7 @@ const Home = () => {
                 </div>
               </div>
               <p className="text-gray-400 leading-relaxed">
-                Smart Vehicle & Ride Management System powered by Sobadhanavi Solutions.
+                Staff transport for the Sobadhanavi 350MW Combined Cycle Power Plant.
               </p>
             </div>
 
@@ -438,7 +436,7 @@ const Home = () => {
           </div>
 
           <div className="border-t border-gray-800 mt-12 pt-8 text-center text-gray-400">
-            <p>© 2024 RideManager. All rights reserved. Powered by Sobadhanavi Solutions.</p>
+            <p>© {new Date().getFullYear()} RideManager · Sobadhanavi 350MW Combined Cycle Power Plant</p>
           </div>
         </div>
       </footer>
